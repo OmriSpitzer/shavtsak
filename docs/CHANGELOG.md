@@ -6,17 +6,18 @@ Planned versions, in build order. Check an item when that implementation is done
 
 UI frontend. Vite, with stubs for logic.
 
-- [ ] Scaffold `client/` with React, Vite, and TypeScript.
-- [ ] Hebrew UI. Direction is `rtl`. Language is `he`.
-- [ ] A viewport whose shorter side is above 720px shows "האפליקציה זמינה למשתמשים בנייד בלבד" and does not open the scheduler.
-- [ ] `userContext`, `uiContext`, and `interfaceContext` load from a stub payload.
-- [ ] Entry asks for `u_id` or `m_id`. The loader is the only screen until the stub payload arrives.
-- [ ] A failed stub entry stays on the loader with a Hebrew retry.
-- [ ] After load, the schedule is on screen. Allowed actions sit on the visual right. Each action opens a modal.
-- [ ] Stub modals for personal settings, the user's schedule, a schedule change, type 1 management, Excel import, jobs, transition hours, a schedule run, and type 2 approval.
-- [ ] An action the stub user's type cannot perform is absent from the list.
-- [ ] The last stub payload stays on screen when a later stub action fails. Waiting and failure are Hebrew.
-- [ ] No API, MongoDB, or Redis.
+- [x] Scaffold `app/` with React, Vite, and TypeScript.
+- [x] Hebrew UI. Direction is `rtl`. Language is `he`.
+- [x] A viewport whose shorter side is above 720px shows "האפליקציה זמינה למשתמשים בנייד בלבד" and does not open the scheduler.
+- [x] `userContext`, `uiContext`, and `interfaceContext` load from a stub payload.
+- [x] Use a `Loader` component, `loadContext`, and `LoadingPage` while a page loads.
+- [x] Entry asks for `u_id` or `m_id`. The loader is the only screen until the stub payload arrives.
+- [x] A failed stub entry stays on the loader with a Hebrew retry.
+- [x] After load, the schedule is on screen. Allowed actions sit on the visual right. The panel starts open, and a hamburger at its top left can close it. The main frame follows the route for the chosen page.
+- [x] Stub modals for personal settings, the user's schedule, a schedule change, type 1 management, Excel import, jobs, transition hours, a schedule run, and type 2 approval.
+- [x] An action the stub user's type cannot perform is absent from the list.
+- [x] The last stub payload stays on screen when a later stub action fails. Waiting and failure are Hebrew.
+- [x] No API, MongoDB, or Redis.
 
 ## Version 0.2
 

@@ -1,5 +1,5 @@
 {
-  "name": "app",
+  "name": "shavtsak-app",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.7"
   },
   "devDependencies": {
     "@babel/core": "^7.29.13",

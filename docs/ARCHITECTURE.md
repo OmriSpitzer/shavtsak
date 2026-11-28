@@ -17,7 +17,7 @@ Shared TypeScript types and the pure eligibility check are imported by the clien
 
 ```
 shavtsak/
-  client/          React + Vite + Tailwind. contexts: user, ui, interface
+  app/             React + Vite + Tailwind. contexts: user, ui, interface, error, load
   server/          Node.js HTTP API
   shared/          Types and pure eligibility. No database access
   docs/            Architecture, agent rules, changelog
@@ -57,7 +57,7 @@ Entry is the first page. The person submits either `u_id` or `m_id`. A match ope
 
 Type 1 settings do not change rank, status, weight, qualifications, or type. Type 2 and type 3 set those. Only type 1 users are placed on jobs.
 
-A viewport whose shorter side is above 480px shows one Hebrew sentence, "האפליקציה זמינה למשתמשים בנייד בלבד", and does not open the scheduler. Phone portrait and phone landscape stay available.
+A viewport whose shorter side is above 720px sets one Hebrew sentence on `errorContext`, "האפליקציה זמינה למשתמשים בנייד בלבד". `ErrorPage` is the only screen, and the scheduler does not open. Phone portrait and phone landscape stay available and show the login page.
 
 ## Authentication and log
 
@@ -158,19 +158,21 @@ JSON over HTTP. Paths stay English. User-facing text is Hebrew. Errors return a 
 
 Excel import accepts a sheet of name, `u_id`, and `m_id`. Those rows become type 1 users. A repeated id updates the name. Imported users are scheduled only after rank and day status exist.
 
-## Client
+## App
 
 The app is a mobile Hebrew interface. Direction is `rtl`, language is `he`.
 
-Three React contexts own the client state:
+Five React contexts own the app state. `userContext`, `uiContext`, and `interfaceContext` load from one stub payload until entry calls the API.
 
 | Context | Holds |
 | --- | --- |
 | `userContext` | The signed-in user, type, `u_id`, `m_id`, and the current authentication id |
-| `uiContext` | The mobile gate, the loader, and which action modal is open |
+| `uiContext` | The mobile gate, the loader flag, and which action modal is open |
 | `interfaceContext` | The entry payload: schedule, jobs, and impact. Type 2 and 3 also receive the roster, requests, and the transition-hours option |
+| `errorContext` | The current error message. When it is set, `ErrorPage` is the only screen |
+| `loadContext` | The entry load. `LoadingPage` is the only screen while the stub payload is on the way, and after a failed entry it keeps the loader with a Hebrew retry |
 
-The first page asks for `u_id` or `m_id`. After the payload loads, the schedule is on screen and the allowed actions are listed on the visual right. Each action opens a modal. An action the user's type cannot perform is absent from the list, and the API still refuses it.
+The first page is the login page. It asks for `u_id` or `m_id`. After the payload loads, `ראשי` is the main frame and it shows the schedule, with the average, the weight, and the number of activities under the title. Allowed actions sit in a panel on the visual right. The panel starts open. A small black hamburger at its top left closes it and opens it again, and each click turns the icon 90 degrees. Choosing an action shows its stub section on the page, below the title, in a column. An action the user's type cannot perform is absent from the list, and the API still refuses it. A later stub action that fails leaves the last payload on screen. Waiting and failure are Hebrew.
 
 ## Out of scope
 

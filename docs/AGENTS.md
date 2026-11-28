@@ -20,7 +20,7 @@ Each piece serves scheduling. Nothing else gets added unless the user asks.
 
 | Piece | Scheduling use |
 | --- | --- |
-| React, Vite, TypeScript, Tailwind | Mobile Hebrew UI. `userContext`, `uiContext`, `interfaceContext` |
+| React, Vite, TypeScript, Tailwind | Mobile Hebrew UI. `userContext`, `uiContext`, `interfaceContext`, `errorContext`, `loadContext` |
 | Node.js, TypeScript | Entry payload, eligibility on every write, fairness-then-weight schedule |
 | `shared` | Types and one pure eligibility function. No database access |
 | MongoDB | Users, jobs, assignments, action log of saves and requests |
@@ -31,8 +31,8 @@ The client reaches data only through the API. A cold Redis is rebuilt from Mongo
 ## Boundaries
 
 - UI text is Hebrew and right to left. Code, paths, collections, and docs stay English.
-- A viewport whose shorter side is above 480px shows the mobile-only message and stops.
-- Entry accepts `u_id` or `m_id`. The next screen waits on one payload. The loader stays up until it arrives.
+- A viewport whose shorter side is above 720px sets the mobile-only error. `ErrorPage` is the only screen, and the scheduler stays closed.
+- Entry accepts `u_id` or `m_id`. `LoadingPage` is the only screen until the stub payload arrives. A failed entry stays on the loader with a Hebrew retry.
 - Ranks, low to high: חייל, מפקד, מ״מ, מ״פ. Jobs set a minimum and a maximum. Compare sort order.
 - A required qualification must already be achieved. A home day is not assigned, except the home day after miluim, and only through the latest hour of the transition-hours option. The first miluim day after home starts at or after that option's minimum hour. Only type 1 users are placed.
 - Eligibility is one shared function. The server runs it again before saving.

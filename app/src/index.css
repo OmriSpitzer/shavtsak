@@ -1,1 +1,24 @@
 @import "tailwindcss";
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: "Segoe UI", "Arial Hebrew", Arial, sans-serif;
+}
+
+/* Background Colors */
+.app-bg-light {
+  background-color: #f0fdf4;
+  color: #064e3b;
+}
+
+.app-bg-dark {
+  background-color: #022c22;
+  color: #dcfce7;
+}
+
+/* Selection Color */
+::selection {
+  background: #6ee7b7;
+  color: #064e3b;
+}
