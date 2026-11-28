@@ -1,5 +1,5 @@
 import {
-  ActionPage, ErrorPage, HomePage, LoadingPage, LoginPage, SchedulePage,
+  ErrorPage, HomePage, LoadingPage, LoginPage, SchedulePage,
 } from './pages/index.js'
 import { createBrowserRouter, Outlet, RouterProvider } from 'react-router'
 import { ERROR_MESSAGE, useError } from './contexts/errorContext.tsx'
@@ -23,12 +23,12 @@ const router = createBrowserRouter([
   {
     element: <Gate />,
     children: [
+      { path: '/login', element: <LoginPage /> },
       {
         path: '/',
         element: <HomePage />,
         children: [
           { index: true, element: <SchedulePage /> },
-          { path: 'page/:actionId', element: <ActionPage /> },
         ],
       },
     ],

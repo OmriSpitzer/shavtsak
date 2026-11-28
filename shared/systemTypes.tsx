@@ -16,3 +16,26 @@ export type UserData = {
     mId: string
     authenticationId: string
 }
+
+// One filled job on the shared schedule
+export type ScheduleSlot = {
+    jobName: string
+    day: string
+    startHour: string
+    endHour: string
+    memberName: string | null
+}
+
+// Counts shown with the shared schedule
+export type Impact = {
+    jobCount: number
+    mean: number
+    weight: number
+    gap: number
+}
+
+// Shared schedule
+export type ScheduleData = {
+    slots: ScheduleSlot[]
+    impact: Impact
+}

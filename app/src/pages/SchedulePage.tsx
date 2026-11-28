@@ -1,9 +1,26 @@
+import { useEffect, useState } from 'react'
 import { SectionMain } from '../components/SectionMain.tsx'
 import { SectionTitle } from '../components/SectionTitle.tsx'
-import { stubPayload } from '../stub/payload.ts'
+import { getSchedule } from '../../services/scheduleService.tsx'
+import { type Impact, type ScheduleSlot } from '../../../shared/systemTypes.tsx'
+
+const EMPTY_IMPACT: Impact = { jobCount: 0, mean: 0, weight: 0, gap: 0 }
 
 export function SchedulePage() {
-  const { schedule, impact } = stubPayload.interface
+  const [schedule, setSchedule] = useState<ScheduleSlot[]>([])
+  const [impact, setImpact] = useState<Impact>(EMPTY_IMPACT)
+
+  useEffect(() => {
+    let active = true
+    void getSchedule().then((cached) => {
+      if (!active || !cached) return
+      setSchedule(cached.slots)
+      setImpact(cached.impact)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   return (
     <div className="flex flex-col gap-4">

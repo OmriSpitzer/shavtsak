@@ -1,6 +1,6 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { stubPayload } from '../stub/payload.ts'
+import { loginUser } from '../../services/userService.tsx'
 import { useUser } from './userContext.tsx'
 
 // Constants
@@ -61,7 +61,13 @@ export function LoadProvider({ children }: { children: ReactNode }) {
 
     void (async () => {
       await startLoading(id)
-      setUser(stubPayload.user)
+      const user = await loginUser(id)
+      if (!user) {
+        setStatus('failed')
+        setMessage('מספר זהות או מספר אישי לא תקין')
+        return
+      }
+      setUser(user)
       setStatus('idle')
       setMessage(null)
     })()

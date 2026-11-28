@@ -21,19 +21,19 @@ UI frontend. Vite, with stubs for logic.
 
 ## Version 0.2
 
-Server implementation. No scheduling algorithm. Type 3 only. Scheduling is random for now.
+Implement the server for the current app. No scheduling algorithm. Scheduling is random for now. Entry accepts every user. Writes stay type 3. Assign and use the current `db/` and `routes/` folders. `redis/` holds the Redis connection.
 
-- [ ] Scaffold `server/` as a Node.js TypeScript HTTP API.
+- [ ] TypeScript HTTP API on the current app. `db/` and `routes/` are assigned and used.
 - [ ] Scaffold `shared/` types and point the client at them.
 - [ ] JSON over HTTP. Paths stay English. Errors return a stable code and a Hebrew message.
-- [ ] Entry with `u_id` or `m_id` accepts a type 3 user and returns an authentication id plus one payload.
-- [ ] Refuse type 1 and type 2 entry.
+- [ ] Entry with `u_id` or `m_id` accepts all types and returns an authentication id plus one payload.
 - [ ] Keep users, jobs, transition hours, assignments, and the action log in memory.
 - [ ] Type 3 writes: users, Excel import, day status, jobs, transition hours, a schedule request, and approve or remove type 2.
 - [ ] Issue an authentication id in memory, keep the current and previous id, and rotate it on a fixed interval.
 - [ ] Append each save and schedule request to the action log. Apply it only when the id matches. Do not edit a log row.
 - [ ] A schedule run assigns a random type 1 member to each slot. A slot with nobody left stays empty.
-- [ ] The type 3 client calls the API: one payload at entry, then small retries that send the authentication id.
+- [ ] The client calls the API: one payload at entry, then small retries that send the authentication id.
+- [ ] `redis/` connects to Redis. `SCHEDULE_CHECK_MS` in config is 5 minutes. On that interval the server checks the latest schedule-change id. A different id replaces the Redis schedule everyone sees with the schedule that was received.
 - [ ] Health reports the API.
 
 ## Version 0.3
@@ -63,9 +63,9 @@ Redis cache connection.
 
 Full implementation for type 1 and type 2.
 
-- [ ] Type 1 can enter, change personal settings, and view the schedule and their own schedule.
+- [ ] Type 1 can change personal settings and view the schedule and their own schedule.
 - [ ] Type 1 settings do not change rank, status, weight, qualifications, or type.
-- [ ] Type 2 can enter and do everything type 1 can do.
+- [ ] Type 2 can do everything type 1 can do.
 - [ ] Type 2 can file a schedule change, manage type 1 users, import Excel, and save the transition-hours option.
 - [ ] Excel rows of name, `u_id`, and `m_id` become type 1 users. A repeated id updates the name.
 - [ ] An imported user is scheduled only after rank and day status exist.

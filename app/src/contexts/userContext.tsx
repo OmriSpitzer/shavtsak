@@ -13,6 +13,7 @@ const UserContext = createContext<UserContextValue | null>(null)
 // User Context's Provider
 export function UserProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserData | null>(null)
+
   const value = useMemo(() => ({ user, setUser }), [user])
 
   return <UserContext value={value}>{children}</UserContext>

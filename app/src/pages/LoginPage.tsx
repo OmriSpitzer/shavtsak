@@ -5,7 +5,7 @@ import { SectionMain } from '../components/SectionMain.tsx'
 import SectionTitle from '../components/SectionTitle.tsx'
 import { useLoad } from '../contexts/loadContext.tsx'
 import { useUser } from '../contexts/userContext.tsx'
-import { loginUser } from '../services/userService.tsx'
+import { loginUser } from '../../services/userService.tsx'
 import { useError } from '../contexts/errorContext.tsx'
 import InputField from '../components/InputField.tsx'
 

@@ -1,46 +1,29 @@
-import type { ActionModal } from '../stub/payload.ts'
+import { faHouse, faRightFromBracket } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import type { ReactNode } from 'react'
+import { logoutUser } from '../../services/userService.tsx'
 
-export type NavbarAction = {
-  id: ActionModal
-  label: string
-}
-
-export type NavbarIcon = 'home' | 'calendar' | 'gear' | 'grid' | 'logout'
-
+// Navigation Bar entry
 export type NavbarEntry = {
   key: string
-  label: string
-  icon: NavbarIcon
-  to?: string
-  end?: boolean
+  label?: string
+  icon?: ReactNode
+  onClick?: () => void
+  goto: string
 }
 
-const ICONS: Record<ActionModal, NavbarIcon> = {
-  ownSchedule: 'calendar',
-  personalSettings: 'gear',
-  scheduleChange: 'grid',
-  type1Management: 'grid',
-  excelImport: 'grid',
-  jobs: 'grid',
-  transitionHours: 'grid',
-  scheduleRun: 'grid',
-  type2Approval: 'grid',
+// Logout unique entry
+export const logoutEntry: NavbarEntry = { 
+  key: 'logout', 
+  label: 'יציאה', 
+  icon: <FontAwesomeIcon icon={faRightFromBracket} />,
+  goto: '/login',
+  onClick: logoutUser,
 }
 
-export function orderedMap(actions: NavbarAction[]): NavbarEntry[] {
-  const schedule = actions.find((action) => action.id === 'ownSchedule')
-  const settings = actions.find((action) => action.id === 'personalSettings')
-  const rest = actions.filter((action) => action.id !== 'ownSchedule' && action.id !== 'personalSettings')
-  const ordered = [...(schedule ? [schedule] : []), ...rest, ...(settings ? [settings] : [])]
-
+// Navigation Bar map of entries
+export function orderedMap(): NavbarEntry[] {
   return [
-    { key: 'home', label: 'ראשי', icon: 'home', to: '/', end: true },
-    ...ordered.map((action) => ({
-      key: action.id,
-      label: action.label,
-      icon: ICONS[action.id],
-      to: `/page/${action.id}`,
-    })),
-    { key: 'logout', label: 'יציאה', icon: 'logout' },
+    { key: 'home', label: 'ראשי', icon: <FontAwesomeIcon icon={faHouse} />, goto: '/', },
   ]
 }
