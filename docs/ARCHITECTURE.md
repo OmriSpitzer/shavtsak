@@ -1,0 +1,177 @@
+# Architecture
+
+Shavtsak (שבצ״ק) is a Hebrew, right-to-left military job scheduler for one unit. It runs on a phone. A type 2 or type 3 user defines jobs for specific days in a period. The scheduler fills those jobs with all types of members whose rank, qualifications, and home or miluim status allow it. Fairness comes first: job counts stay as close to the mean as possible. A weight breaks ties. Every user can see their own impact.
+
+This document is the target shape. The application is not built yet.
+
+## Stack
+
+| Layer | Choice | Role |
+| --- | --- | --- |
+| UI | React, Vite, TypeScript, Tailwind | Mobile Hebrew UI. Three contexts hold session, screen state, and loaded data |
+| API | Node.js, TypeScript | Entry, one payload, logged saves and requests, scheduling |
+| Primary store | MongoDB | Users, jobs, assignments, action log |
+| Fast store | Redis | Session, rotating authentication id, published schedule, schedule lock |
+
+Shared TypeScript types and the pure eligibility check are imported by the client and the server.
+
+```
+shavtsak/
+  client/          React + Vite + Tailwind. contexts: user, ui, interface
+  server/          Node.js HTTP API
+  shared/          Types and pure eligibility. No database access
+  docs/            Architecture, agent rules, changelog
+```
+
+The client talks only to the API. The server is the only process that uses MongoDB or Redis.
+
+```
+Phone browser (Hebrew, RTL)
+    │  one payload at entry, then small logged writes
+    ▼
+Node.js API
+    ├── MongoDB    users, jobs, assignments, action log
+    └── Redis      session, authentication id, schedule cache, lock
+```
+
+## Weak network
+
+Wi-Fi at the unit may be slow or may drop. The client asks for everything that user needs once, at entry. Until that payload arrives, the only screen is a loader. There is no partial board.
+
+- The payload is stored on the device. If a later request fails, the last payload stays on screen.
+- A failed entry stays on the loader with a Hebrew retry.
+- A save or a schedule request sends only that change, includes the current authentication id, and is safe to retry. The screen shows waiting or failure in Hebrew.
+- Hashed static files stay in the browser cache.
+- Reads happen at entry and when the user retries. The app has no polling and no live socket.
+- Choosing a member uses the shared eligibility check on the device.
+
+## Users
+
+Entry is the first page. The person submits either `u_id` or `m_id`. A match opens a session and returns the payload for that user type. Ranks are separate from these types.
+
+| Type | Can                                                                                                                                                        |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Change their own settings. View the schedule and their schedule                                                                                            |
+| 2    | Everything type 1 can do. File a schedule change. Manage type 1 users, including home or miluim, rank, qualifications, and weight. Import users from Excel. Create the transition-hours option |
+| 3    | Everything type 2 can do. Approve a type 1 user as type 2, or remove that approval so they return to type 1                                                |
+
+Type 1 settings do not change rank, status, weight, qualifications, or type. Type 2 and type 3 set those. Only type 1 users are placed on jobs.
+
+A viewport whose shorter side is above 480px shows one Hebrew sentence, "האפליקציה זמינה למשתמשים בנייד בלבד", and does not open the scheduler. Phone portrait and phone landscape stay available.
+
+## Authentication and log
+
+After entry, the server issues an authentication id and rotates it on a fixed interval. Redis keeps the current id and the previous id, so a slow retry still matches.
+
+Every save and every schedule request is appended to the MongoDB action log with that id. The server applies the change only when the id matches the current or previous id for the session. The log row is kept. It is not edited.
+
+## Domain
+
+### User
+
+- Hebrew name
+- `u_id` and `m_id`, both unique
+- Type 1, 2, or 3
+- Rank
+- Achieved qualifications
+- Weight, default 1, set by type 2 or 3
+- For each day in the period, a status of home (בית) or miluim (מילואים), set by type 2 or 3
+
+Seed data and Excel samples are fictional.
+
+### Rank
+
+Fixed order, low to high: חייל, מפקד, מ״מ, מ״פ. Compare sort order. Screens show the Hebrew name.
+
+### Job
+
+Created by type 2 or type 3. A job belongs to one period and to specific days. It may repeat across those days. Each day is scheduled on its own, and each slot on that day is handled by a member.
+
+- Hebrew name
+- Days in the period
+- Required number of members that day
+- Start hour and end hour, the same on each selected day
+- Minimum rank and maximum rank
+- Required qualifications, if any
+
+### Eligibility
+
+All of these are required. The shared function and the server use the same check.
+
+- The person is in the system.
+- Their rank is between the job's minimum and maximum, inclusive.
+- Every required qualification is one they have achieved. A job with no qualifications skips this check.
+- Their status on that day is miluim, except the home day immediately after a miluim day. Any other home day is not assigned. The first day of the period has no previous day, so a home day then is not assigned.
+- On the first miluim day after a home day, the job starts at or after the minimum hour in the transition-hours option. On the home day after a miluim day, the job ends at or before the latest hour in that option. A job that crosses either hour is refused. With no option saved, the first miluim day has no minimum hour and every home day is refused.
+- They are not already on another job that overlaps that day and time.
+
+### Transition hours
+
+Created by type 2 or type 3. One option for the unit. It holds two hours.
+
+- Minimum hour. On a member's first miluim day after a home day, the member is not assigned before this hour.
+- Latest hour. On a member's home day after a miluim day, the member is not assigned after this hour. Slots that end at or before that hour may be filled. Later home days stay empty.
+
+The previous day is the previous day in the period. These hours apply to every type 1 member.
+
+## Schedule
+
+1. Expand each job into slots: one set per selected day, with the required number of members.
+2. Keep only members who pass eligibility.
+3. Give the slot to the eligible member furthest below the current mean job count.
+4. When two members are equally far from the mean, the higher weight wins.
+5. When the weight is also equal, Hebrew name order decides, so the same inputs produce the same schedule.
+6. Update the counts and repeat. A slot nobody can fill stays empty.
+
+The weight does not pull a member ahead of someone further below the mean. Each user sees their own impact: job count, the mean, their weight, and the gap from the mean. Type 2 and type 3 also see that impact for every type 1 user.
+
+## MongoDB
+
+| Collection | Contents |
+| --- | --- |
+| `users` | Name, `u_id`, `m_id`, type, rank, qualifications, weight, day status |
+| `jobs` | Period, days, required members, start hour, end hour, min rank, max rank, qualifications |
+| `transitionHours` | One option: minimum hour on the first miluim day after home, latest hour on the home day after miluim |
+| `assignments` | Member, job, day, slot, eligibility snapshot |
+| `actionLog` | Saves and requests, with the authentication id |
+
+Indexes: unique `u_id`, unique `m_id`, unique assignment key of job + day + slot, action log by time.
+
+## Redis
+
+MongoDB is the source of truth. An empty Redis is rebuilt from it.
+
+- Session after entry by `u_id` or `m_id`
+- Current and previous authentication id
+- Cache of the published schedule
+- Lock while a schedule run writes, with a TTL
+
+## API
+
+JSON over HTTP. Paths stay English. User-facing text is Hebrew. Errors return a stable code and a Hebrew message.
+
+- Enter with `u_id` or `m_id`, and receive the authentication id plus the payload
+- Type 1 settings
+- Type 2 and 3: users, Excel import, day status, jobs, the transition-hours option, schedule run, schedule request
+- Type 3: approve type 2, or remove that approval
+- Health: API, MongoDB, Redis
+
+Excel import accepts a sheet of name, `u_id`, and `m_id`. Those rows become type 1 users. A repeated id updates the name. Imported users are scheduled only after rank and day status exist.
+
+## Client
+
+The app is a mobile Hebrew interface. Direction is `rtl`, language is `he`.
+
+Three React contexts own the client state:
+
+| Context | Holds |
+| --- | --- |
+| `userContext` | The signed-in user, type, `u_id`, `m_id`, and the current authentication id |
+| `uiContext` | The mobile gate, the loader, and which action modal is open |
+| `interfaceContext` | The entry payload: schedule, jobs, and impact. Type 2 and 3 also receive the roster, requests, and the transition-hours option |
+
+The first page asks for `u_id` or `m_id`. After the payload loads, the schedule is on screen and the allowed actions are listed on the visual right. Each action opens a modal. An action the user's type cannot perform is absent from the list, and the API still refuses it.
+
+## Out of scope
+
+One unit. No payroll, no attendance, and no real-time updates. No weapons, operational orders, or a native app. No second set of eligibility rules in the UI.
