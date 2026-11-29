@@ -1,13 +1,18 @@
 import { Schema, model } from 'mongoose';
 
+// One schedule window for the algorithm. Work times are clock times, not dates.
 export type TransitionHoursDocument = {
-  minimumHour: string
-  latestHour: string
+  homeMaxWorkTime: string
+  miluimMinWorkTime: string
+  startDate: Date
+  endDate: Date
 };
 
-const transitionHoursSchema = new Schema<TransitionHoursDocument>({
-  minimumHour: { type: String, required: true },
-  latestHour: { type: String, required: true },
+const transitionHours = new Schema<TransitionHoursDocument>({
+  homeMaxWorkTime: { type: String, required: true },
+  miluimMinWorkTime: { type: String, required: true },
+  startDate: { type: Date, required: true },
+  endDate: { type: Date, required: true },
 }, { collection: 'transitionHours' });
 
-export const TransitionHours = model('TransitionHours', transitionHoursSchema);
+export const TransitionHours = model<TransitionHoursDocument>('TransitionHours', transitionHours);

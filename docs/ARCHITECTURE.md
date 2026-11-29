@@ -76,6 +76,7 @@ Every save and every schedule request is appended to the MongoDB action log with
 - Achieved qualifications
 - Weight, default 1, set by type 2 or 3
 - For each day in the period, a status of home (בית) or miluim (מילואים), set by type 2 or 3
+- Home stretches, each with a start date and an end date. The algorithm uses these dates for home.
 
 Seed data and Excel samples are fictional.
 
@@ -102,17 +103,19 @@ All of these are required. The shared function and the server use the same check
 - Their rank is between the job's minimum and maximum, inclusive.
 - Every required qualification is one they have achieved. A job with no qualifications skips this check.
 - Their status on that day is miluim, except the home day immediately after a miluim day. Any other home day is not assigned. The first day of the period has no previous day, so a home day then is not assigned.
-- On the first miluim day after a home day, the job starts at or after the minimum hour in the transition-hours option. On the home day after a miluim day, the job ends at or before the latest hour in that option. A job that crosses either hour is refused. With no option saved, the first miluim day has no minimum hour and every home day is refused.
+- On the first miluim day after a home day, the job starts at or after the miluim minimum work time. On the home day after a miluim day, the job ends at or before the home maximum work time. Both values are clock times, not dates. A job that crosses either time is refused. With no option saved, the first miluim day has no minimum work time and every home day is refused.
+- The job's day is inside the schedule start date and end date, and inside that user's home stretch when the day is home.
 - They are not already on another job that overlaps that day and time.
 
 ### Transition hours
 
-Created by type 2 or type 3. One option for the unit. It holds two hours.
+Created by type 2 or type 3. One record for the unit. The algorithm uses it as the schedule window.
 
-- Minimum hour. On a member's first miluim day after a home day, the member is not assigned before this hour.
-- Latest hour. On a member's home day after a miluim day, the member is not assigned after this hour. Slots that end at or before that hour may be filled. Later home days stay empty.
+- Start date and end date of the schedule.
+- Home maximum work time. A clock time, not a date. On a member's home day after a miluim day, the member is not assigned after this time. Slots that end at or before that time may be filled. Later home days stay empty.
+- Miluim minimum work time. A clock time, not a date. On a member's first miluim day after a home day, the member is not assigned before this time.
 
-The previous day is the previous day in the period. These hours apply to every type 1 member.
+The previous day is the previous day in the period. These times apply to every type 1 member.
 
 ## Schedule
 
@@ -129,9 +132,9 @@ The weight does not pull a member ahead of someone further below the mean. Each 
 
 | Collection | Contents |
 | --- | --- |
-| `users` | Name, `u_id`, `m_id`, type, rank, qualifications, weight, day status |
+| `users` | Name, `u_id`, `m_id`, type, rank, qualifications, weight, day status, home start and end dates |
 | `jobs` | Period, days, required members, start hour, end hour, min rank, max rank, qualifications |
-| `transitionHours` | One option: minimum hour on the first miluim day after home, latest hour on the home day after miluim |
+| `transitionHours` | Schedule start and end dates, home maximum work time, miluim minimum work time |
 | `assignments` | Member, job, day, slot, eligibility snapshot |
 | `actionLog` | Saves and requests, with the authentication id |
 

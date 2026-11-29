@@ -13,7 +13,7 @@ export type JobDocument = {
   qualifications: string[]
 };
 
-const jobSchema = new Schema<JobDocument>({
+const jobs = new Schema<JobDocument>({
   name: { type: String, required: true },
   period: { type: String, required: true },
   days: { type: [String], required: true },
@@ -25,4 +25,4 @@ const jobSchema = new Schema<JobDocument>({
   qualifications: { type: [String], default: [] },
 }, { collection: 'jobs' });
 
-export const Job = model('Job', jobSchema);
+export const Job = model<JobDocument>('Job', jobs);

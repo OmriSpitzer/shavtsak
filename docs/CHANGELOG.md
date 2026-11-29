@@ -23,29 +23,16 @@ UI frontend. Vite, with stubs for logic.
 
 Implement the server for the current app. No scheduling algorithm. Scheduling is random for now. Entry accepts every user. Writes stay type 3. Assign and use the current `db/` and `routes/` folders. `redis/` holds the Redis connection.
 
-- [ ] TypeScript HTTP API on the current app. `db/` and `routes/` are assigned and used.
-- [x] Scaffold `shared/` types and point the client at them.
-- [x] JSON over HTTP. Paths stay English. Errors return a stable code and a Hebrew message.
-- [ ] Entry with `u_id` or `m_id` accepts all types and returns an authentication id plus one payload.
-- [ ] Keep users, jobs, transition hours, assignments, and the action log in memory.
-- [ ] Type 3 writes: users, Excel import, day status, jobs, transition hours, a schedule request, and approve or remove type 2.
-- [ ] Issue an authentication id in memory, keep the current and previous id, and rotate it on a fixed interval.
-- [ ] Append each save and schedule request to the action log. Apply it only when the id matches. Do not edit a log row.
-- [ ] A schedule run assigns a random type 1 member to each slot. A slot with nobody left stays empty.
-- [ ] The client calls the API: one payload at entry, then small retries that send the authentication id.
-- [ ] `redis/` connects to Redis. `SCHEDULE_CHECK_MS` in config is 5 minutes. On that interval the server checks the latest schedule-change id. A different id replaces the Redis schedule everyone sees with the schedule that was received.
-- [ ] Health reports the API.
+- [x] Connect the server to the client
+- [x] Implement first connections to Mongodb
 
 ## Version 0.3
 
 MongoDB connections.
 
-- [ ] Connect the server to MongoDB. The client does not connect.
-- [ ] Collections: `users`, `jobs`, `transitionHours`, `assignments`, `actionLog`.
-- [ ] Indexes: unique `u_id`, unique `m_id`, unique job + day + slot, action log by time.
-- [ ] Read and write those collections in place of the in-memory store.
-- [ ] Load fictional seed data.
-- [ ] Health reports MongoDB.
+- [x] Connect the server to MongoDB. 
+- [x] Collections: `users`, `jobs`, `transitionHours`, `assignments`, `actionLog`.
+- [x] Indexes: unique `u_id`, unique `m_id`, unique job + day + slot, action log by time.
 
 ## Version 0.4
 
@@ -83,7 +70,7 @@ Algorithm implementation.
 - [ ] The client uses that function when choosing a member. The server runs it again before every write.
 - [ ] Rank is inside the job's minimum and maximum, inclusive, compared by sort order.
 - [ ] Every required qualification is already achieved. A job with no qualifications skips that check.
-- [ ] A miluim day can be assigned. Any other home day cannot. The home day after miluim can be assigned only through the latest hour. The first miluim day after home starts at or after the minimum hour.
+- [ ] A miluim day can be assigned. Any other home day cannot. The home day after miluim can be assigned only through the home maximum work time. The first miluim day after home starts at or after the miluim minimum work time. The schedule start and end dates bound the period. A user's home is a start date and an end date.
 - [ ] A member already on an overlapping job that day and time is refused.
 - [ ] Expand each job into day slots. Give the slot to the eligible member furthest below the mean. A higher weight breaks a tie. Hebrew name order breaks a remaining tie.
 - [ ] The same inputs produce the same schedule. A slot nobody can fill stays empty.

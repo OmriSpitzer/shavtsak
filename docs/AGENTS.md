@@ -34,7 +34,7 @@ The client reaches data only through the API. A cold Redis is rebuilt from Mongo
 - A viewport whose shorter side is above 720px sets the mobile-only error. `ErrorPage` is the only screen, and the scheduler stays closed.
 - Entry accepts `u_id` or `m_id`. `LoadingPage` is the only screen until the stub payload arrives. A failed entry stays on the loader with a Hebrew retry.
 - Ranks, low to high: חייל, מפקד, מ״מ, מ״פ. Jobs set a minimum and a maximum. Compare sort order.
-- A required qualification must already be achieved. A home day is not assigned, except the home day after miluim, and only through the latest hour of the transition-hours option. The first miluim day after home starts at or after that option's minimum hour. Only type 1 users are placed.
+- A required qualification must already be achieved. A home day is not assigned, except the home day after miluim, and only through the home maximum work time. The first miluim day after home starts at or after the miluim minimum work time. Both times are clock times. The schedule start and end dates bound the period, and a user's home is a start date and an end date. Only type 1 users are placed.
 - Eligibility is one shared function. The server runs it again before saving.
 - Fairness is first: move the member furthest below the mean. Weight decides a tie. Impact is visible to that user.
 - Saves and schedule requests go to the action log and match the current or previous authentication id.

@@ -20,7 +20,7 @@ export type ActionLogDocument = {
   detail: unknown
 };
 
-const actionLogSchema = new Schema<ActionLogDocument>({
+const actionLog = new Schema<ActionLogDocument>({
   at: { type: Date, required: true, default: () => new Date() },
   authenticationId: { type: String, required: true },
   kind: { type: String, required: true, enum: ACTION_KINDS },
@@ -28,6 +28,6 @@ const actionLogSchema = new Schema<ActionLogDocument>({
   detail: { type: Schema.Types.Mixed, required: true },
 }, { collection: 'actionLog' });
 
-actionLogSchema.index({ at: 1 });
+actionLog.index({ at: 1 });
 
-export const ActionLog = model('ActionLog', actionLogSchema);
+export const ActionLog = model<ActionLogDocument>('ActionLog', actionLog);

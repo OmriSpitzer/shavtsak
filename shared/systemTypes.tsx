@@ -30,6 +30,12 @@ export type UserData = {
     authenticationId: string
 }
 
+// Inclusive home dates for one stretch away from miluim.
+export type HomePeriod = {
+    start: string
+    end: string
+}
+
 // Stored user. Rank and day status may be missing until a type 2 or 3 sets them.
 export type UserRecord = {
     name: string
@@ -40,6 +46,7 @@ export type UserRecord = {
     qualifications: string[]
     weight: number
     days: Record<string, DayStatus>
+    home: HomePeriod[]
 }
 
 // Job defined for specific days in a period
@@ -55,10 +62,12 @@ export type JobRecord = {
     qualifications: string[]
 }
 
-// One option for the unit
+// Schedule window the algorithm uses. Work times are clock times, not dates.
 export type TransitionHours = {
-    minimumHour: string
-    latestHour: string
+    homeMaxWorkTime: string
+    miluimMinWorkTime: string
+    startDate: string
+    endDate: string
 }
 
 // Facts stored with an assignment. Later user edits do not rewrite it.
