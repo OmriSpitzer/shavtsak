@@ -1,4 +1,4 @@
-import { faHouse, faRightFromBracket } from '@fortawesome/free-solid-svg-icons'
+import { faCalendar, faHouse, faRightFromBracket } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ReactNode } from 'react'
 import { logoutUser } from '../../services/userService.tsx'
@@ -25,5 +25,6 @@ export const logoutEntry: NavbarEntry = {
 export function orderedMap(): NavbarEntry[] {
   return [
     { key: 'home', label: 'ראשי', icon: <FontAwesomeIcon icon={faHouse} />, goto: '/', },
+    { key: 'schedule', label: 'השיבוץ שלי', icon: <FontAwesomeIcon icon={faCalendar} />, goto: '/schedule', },
   ]
 }

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
-import { type ErrorData } from '../../../shared/systemTypes.tsx'
+import { type ErrorData } from '@shared/systemTypes.tsx'
 
 // Constants
 export const MAX_WIDTH = 720

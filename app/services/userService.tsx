@@ -1,22 +1,20 @@
-import { type UserData } from '../../shared/systemTypes.tsx'
-
-// Predefined user for development
-const PREDEFINED_USER: UserData = {
-  name: 'דנה לוי',
-  type: 1,
-  uId: '1',
-  mId: '2',
-  authenticationId: 'auth-1',
-}
+import { type UserData } from '@shared/systemTypes.tsx'
+import { request } from './api.ts'
 
 // Logout the user
 export function logoutUser() {
-  // TODO: logout the user from the API
+  void request<void>('/users/logout', { method: 'POST' }).catch(() => {})
 }
+
 
 // Login the user
 export const loginUser = async (id: string): Promise<UserData | null> => {
-  // TODO: login the user to the API
-
-  return PREDEFINED_USER
+  try {
+    return await request<UserData>('/users/login', {
+      method: 'POST',
+      body: JSON.stringify({ id }),
+    })
+  } catch {
+    return null
+  }
 }

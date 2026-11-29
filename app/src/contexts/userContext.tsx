@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
-import { type UserData } from '../../../shared/systemTypes.tsx'
+import { type UserData } from '@shared/systemTypes.tsx'
 
 // User Context Value
 type UserContextValue = {

@@ -1,6 +1,7 @@
 import {
-  ErrorPage, HomePage, LoadingPage, LoginPage, SchedulePage,
+  ErrorPage, HomePage, LoadingPage, LoginPage,
 } from './pages/index.js'
+import Schedule from './components/Schedule.tsx'
 import { createBrowserRouter, Outlet, RouterProvider } from 'react-router'
 import { ERROR_MESSAGE, useError } from './contexts/errorContext.tsx'
 import { useLoad } from './contexts/loadContext.tsx'
@@ -28,7 +29,8 @@ const router = createBrowserRouter([
         path: '/',
         element: <HomePage />,
         children: [
-          { index: true, element: <SchedulePage /> },
+          { index: true, element: <Schedule isCalendar={false} /> },
+          { path: 'schedule', element: <Schedule isCalendar={true} /> },
         ],
       },
     ],

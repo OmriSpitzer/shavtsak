@@ -24,8 +24,8 @@ UI frontend. Vite, with stubs for logic.
 Implement the server for the current app. No scheduling algorithm. Scheduling is random for now. Entry accepts every user. Writes stay type 3. Assign and use the current `db/` and `routes/` folders. `redis/` holds the Redis connection.
 
 - [ ] TypeScript HTTP API on the current app. `db/` and `routes/` are assigned and used.
-- [ ] Scaffold `shared/` types and point the client at them.
-- [ ] JSON over HTTP. Paths stay English. Errors return a stable code and a Hebrew message.
+- [x] Scaffold `shared/` types and point the client at them.
+- [x] JSON over HTTP. Paths stay English. Errors return a stable code and a Hebrew message.
 - [ ] Entry with `u_id` or `m_id` accepts all types and returns an authentication id plus one payload.
 - [ ] Keep users, jobs, transition hours, assignments, and the action log in memory.
 - [ ] Type 3 writes: users, Excel import, day status, jobs, transition hours, a schedule request, and approve or remove type 2.
