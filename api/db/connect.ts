@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import type { Express } from 'express';
 import type { Server } from 'node:http';
+import { disconnectRedis } from '../redis/connect.ts';
 
 const options = {
   serverSelectionTimeoutMS: 5000,
@@ -31,6 +32,7 @@ async function shutdown() {
   const httpServer = server;
   if (httpServer) await new Promise((resolve) => httpServer.close(resolve));
   await disconnectDatabase();
+  await disconnectRedis();
   process.exit(0);
 }
 

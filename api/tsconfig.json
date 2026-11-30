@@ -14,5 +14,5 @@
     "noUnusedParameters": true,
     "esModuleInterop": true
   },
-  "include": ["server.js", "config.js", "globals.ts", "routes", "db"]
+  "include": ["server.js", "config.js", "globals.ts", "routes", "db", "redis"]
 }

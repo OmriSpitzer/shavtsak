@@ -9,4 +9,5 @@ const mongodbUri = (process.env.MONGODB_URI ?? '')
 export const config = {
   port: process.env.PORT || 3000,
   mongodbUri,
+  redisUrl: process.env.REDIS_URL || 'redis://127.0.0.1:6379',
 };

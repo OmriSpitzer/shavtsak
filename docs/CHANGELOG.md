@@ -38,7 +38,7 @@ MongoDB connections.
 
 Redis cache connection.
 
-- [ ] Connect the server to Redis. The client does not connect.
+- [x] Connect the server to Redis. The client does not connect.
 - [ ] Store the session after entry by `u_id` or `m_id`.
 - [ ] Store the current and previous authentication id.
 - [ ] Cache the published schedule.

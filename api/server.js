@@ -1,19 +1,49 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import { config } from './config.js';
 import { connectDatabase } from './db/connect.ts';
+import { connectRedis } from './redis/connect.ts';
 import { sendError } from './globals.ts';
 import userRoutes from './routes/userRoutes.tsx';
 import scheduleRoutes from './routes/scheduleRoutes.tsx';
 
 const app = express();
+const clientDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app/dist');
+const serveClient = process.env.NODE_ENV === 'production';
 
 app.use(cors());
 app.use(express.json());
 
-// Routes
-app.use('/users', userRoutes);
-app.use('/schedule', scheduleRoutes);
+// Routes. The Vite dev server strips /api, so local requests arrive without it.
+app.use('/api/users', userRoutes);
+app.use('/api/schedule', scheduleRoutes);
+if (!serveClient) {
+  app.use('/users', userRoutes);
+  app.use('/schedule', scheduleRoutes);
+}
+
+app.get('/health', (_req, res) => {
+  res.json({ ok: true });
+});
+
+if (serveClient) {
+  app.use(express.static(clientDir));
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      next();
+      return;
+    }
+    if (req.path.startsWith('/api/') || req.path === '/health') {
+      next();
+      return;
+    }
+    res.sendFile(path.join(clientDir, 'index.html'), (error) => {
+      if (error) next();
+    });
+  });
+}
 
 // Error handling
 app.use((_req, res) => {
@@ -31,4 +61,5 @@ app.use((error, _req, res, next) => {
   sendError(res, 500, 'internal_error', 'אירעה שגיאה. נסו שוב');
 });
 
+await connectRedis(config.redisUrl);
 await connectDatabase(config.mongodbUri, app, config.port);

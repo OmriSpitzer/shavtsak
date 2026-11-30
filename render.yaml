@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: shavtsak-api
+    runtime: node
+    buildCommand: npm install --prefix api && npm install --include=dev --prefix app && npm run build --prefix app
+    startCommand: npm start --prefix api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASS
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false

@@ -2,8 +2,11 @@ import { type UserData } from '@shared/systemTypes.tsx'
 import { request } from './api.ts'
 
 // Logout the user
-export function logoutUser() {
-  void request<void>('/users/logout', { method: 'POST' }).catch(() => {})
+export function logoutUser(uId: string, mId: string) {
+  void request<void>('/users/logout', {
+    method: 'POST',
+    body: JSON.stringify({ uId, mId }),
+  }).catch(() => {})
 }
 
 

@@ -1,7 +1,6 @@
 import { faCalendar, faHouse, faRightFromBracket } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ReactNode } from 'react'
-import { logoutUser } from '../../services/userService.tsx'
 
 // Navigation Bar entry
 export type NavbarEntry = {
@@ -13,12 +12,11 @@ export type NavbarEntry = {
 }
 
 // Logout unique entry
-export const logoutEntry: NavbarEntry = { 
-  key: 'logout', 
-  label: 'יציאה', 
+export const logoutEntry: NavbarEntry = {
+  key: 'logout',
+  label: 'יציאה',
   icon: <FontAwesomeIcon icon={faRightFromBracket} />,
   goto: '/login',
-  onClick: logoutUser,
 }
 
 // Navigation Bar map of entries
