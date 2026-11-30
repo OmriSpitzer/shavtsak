@@ -1,29 +1,10 @@
 import { Router } from 'express';
-import mongoose from 'mongoose';
 import type { ScheduleData } from '../../shared/systemTypes.tsx';
 import { Assignment } from '../db/assignments.ts';
 import { Job } from '../db/jobs.ts';
 import { User } from '../db/users.ts';
 import { ActionLog } from '../db/actionLog.ts';
 import { sendError } from '../globals.ts';
-
-const PREDEFINED_SCHEDULE: ScheduleData = {
-  slots: [
-    {
-      jobName: 'שמירה',
-      day: '2026-01-01',
-      startHour: '08:00',
-      endHour: '16:00',
-      memberName: 'דנה לוי',
-    },
-  ],
-  impact: {
-    jobCount: 1,
-    mean: 1,
-    weight: 1,
-    gap: 0,
-  },
-};
 
 async function scheduleFromDatabase(): Promise<ScheduleData> {
   const [assignments, jobs, users] = await Promise.all([
@@ -59,13 +40,7 @@ async function scheduleFromDatabase(): Promise<ScheduleData> {
 const router = Router();
 
 router.get('/', async (_req, res) => {
-  if (mongoose.connection.readyState === 1) {
-    res.json(await scheduleFromDatabase());
-    return;
-  }
-
-  // TODO: read the schedule from the database
-  res.json(PREDEFINED_SCHEDULE);
+  res.json(await scheduleFromDatabase());
 });
 
 function isScheduleData(value: unknown): value is ScheduleData {
