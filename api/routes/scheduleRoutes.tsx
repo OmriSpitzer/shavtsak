@@ -1,46 +1,54 @@
-import { Router } from 'express';
-import type { ScheduleData } from '../../shared/systemTypes.tsx';
-import { Assignment } from '../db/assignments.ts';
-import { Job } from '../db/jobs.ts';
-import { User } from '../db/users.ts';
+import { Router, type Request, type Response } from 'express';
+import type { ScheduleData, UserType } from '../../shared/systemTypes.tsx';
 import { ActionLog } from '../db/actionLog.ts';
+import { Assignment } from '../db/assignments.ts';
+import { applyAssignmentDone, loadPublishedSchedule, scheduleOpenings, syncAssignmentDone } from '../db/publishedSchedule.ts';
+import { User } from '../db/users.ts';
 import { sendError } from '../globals.ts';
+import { cachePublishedSchedule, clearPublishedSchedule, readCachedSchedule, withScheduleLock } from '../redis/schedule.ts';
+import { acceptsAuthentication, getSession } from '../redis/session.ts';
+import { createSchedule } from '../scheduler/createSchedule.ts';
 
-async function scheduleFromDatabase(): Promise<ScheduleData> {
-  const [assignments, jobs, users] = await Promise.all([
-    Assignment.find().lean(),
-    Job.find().lean(),
-    User.find().lean(),
-  ]);
+function isUserType(value: number): value is UserType {
+  return value === 1 || value === 2 || value === 3;
+}
 
-  const slots = assignments.map((assignment) => {
-    const job = jobs.find((item) => String(item._id) === assignment.jobId);
-    const member = users.find((item) => item.u_id === assignment.memberId);
-    return {
-      jobName: job?.name ?? '',
-      day: assignment.day,
-      startHour: job?.startHour ?? '',
-      endHour: job?.endHour ?? '',
-      memberName: member?.name ?? null,
-    };
-  });
+function headerValue(req: Request, name: string): string {
+  const value = req.get(name);
+  return typeof value === 'string' ? value.trim() : '';
+}
 
-  // TODO: fill impact from the scheduling algorithm
-  return {
-    slots,
-    impact: {
-      jobCount: slots.filter((slot) => slot.memberName).length,
-      mean: 0,
-      weight: 1,
-      gap: 0,
-    },
-  };
+async function requireManager(req: Request, res: Response) {
+  const uId = headerValue(req, 'x-user-id');
+  const authenticationId = headerValue(req, 'x-authentication-id');
+  if (!uId || !authenticationId) {
+    sendError(res, 401, 'missing_authentication', 'נדרשת כניסה מחדש');
+    return null;
+  }
+  const session = await getSession(uId);
+  if (!session || !acceptsAuthentication(session, authenticationId)) {
+    sendError(res, 401, 'invalid_authentication', 'נדרשת כניסה מחדש');
+    return null;
+  }
+  const stored = await User.findOne({ u_id: session.uId }).lean<{ type: number } | null>();
+  if (!stored || !isUserType(stored.type) || stored.type === 1) {
+    sendError(res, 403, 'forbidden', 'אין הרשאה לנהל שיבוצים');
+    return null;
+  }
+  return authenticationId;
 }
 
 const router = Router();
 
 router.get('/', async (_req, res) => {
-  res.json(await scheduleFromDatabase());
+  const cached = await readCachedSchedule();
+  const schedule = cached
+    ? applyAssignmentDone(cached)
+    : applyAssignmentDone(await loadPublishedSchedule());
+  if (cached) await syncAssignmentDone();
+  else await cachePublishedSchedule(schedule);
+  schedule.openings = await scheduleOpenings(schedule.slots);
+  res.json(schedule);
 });
 
 function isScheduleData(value: unknown): value is ScheduleData {
@@ -61,8 +69,6 @@ router.put('/', (req, res) => {
   }
 
   // TODO: write the schedule with Assignment and append an ActionLog row
-  void Assignment.modelName;
-  void ActionLog.modelName;
   res.status(204).send();
 });
 
@@ -74,14 +80,48 @@ router.post('/import', (req, res) => {
   }
 
   // TODO: import the schedule into the database with Assignment
-  void Assignment.modelName;
   res.status(204).send();
 });
 
-router.post('/run', (_req, res) => {
-  // TODO: run the scheduling algorithm and store the result with Assignment
-  void Assignment.modelName;
-  void ActionLog.modelName;
+router.post('/run', async (req, res) => {
+  const authenticationId = await requireManager(req, res);
+  if (!authenticationId) return;
+  let assignments = 0;
+  const locked = await withScheduleLock(async () => {
+    assignments = await createSchedule();
+    await ActionLog.create({
+      at: new Date(),
+      authenticationId,
+      kind: 'scheduleRun',
+      applied: true,
+      detail: { assignments },
+    });
+  });
+  if (!locked) {
+    sendError(res, 409, 'schedule_locked', 'השיבוץ רץ כעת. נסו שוב');
+    return;
+  }
+  res.json({ assignments });
+});
+
+router.delete('/', async (req, res) => {
+  const authenticationId = await requireManager(req, res);
+  if (!authenticationId) return;
+  const locked = await withScheduleLock(async () => {
+    const removed = await Assignment.deleteMany({});
+    await clearPublishedSchedule();
+    await ActionLog.create({
+      at: new Date(),
+      authenticationId,
+      kind: 'scheduleRun',
+      applied: true,
+      detail: { cleared: removed.deletedCount },
+    });
+  });
+  if (!locked) {
+    sendError(res, 409, 'schedule_locked', 'השיבוץ רץ כעת. נסו שוב');
+    return;
+  }
   res.status(204).send();
 });
 

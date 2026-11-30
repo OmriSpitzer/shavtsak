@@ -1,8 +1,22 @@
 // User Types
 export type UserType = 1 | 2 | 3
 
-// Ranks, low to high. Compare sort order.
-export const RANKS = ['חייל', 'מפקד', 'מ״מ', 'מ״פ'] as const
+// Type 3 can update or delete every user. Type 2 can update or delete type 1 only.
+export function canManageUser(actorType: UserType, targetType: UserType): boolean {
+    if (actorType === 3) return true
+    if (actorType === 2) return targetType === 1
+    return false
+}
+
+// Type 2 leaves a managed user as type 1. Type 3 can set type 1, 2, or 3.
+export function canAssignType(actorType: UserType, nextType: UserType): boolean {
+    if (actorType === 3) return nextType === 1 || nextType === 2 || nextType === 3
+    if (actorType === 2) return nextType === 1
+    return false
+}
+
+// Catalog names, low to high. Several names share one rank id. Compare this order on a job.
+export const RANKS = ['חייל', 'מ״כ', 'סמל', 'מ״מ', 'רס״פ', 'מ״פ', 'סמ״פ', 'סמג״ד', 'מג״ד'] as const
 export type Rank = (typeof RANKS)[number]
 
 // Home or miluim for one day in the period
@@ -44,16 +58,135 @@ export type UserRecord = {
     type: UserType
     rank: Rank | null
     qualifications: string[]
-    weight: number
     days: Record<string, DayStatus>
     home: HomePeriod[]
 }
 
-// Job defined for specific days in a period
+export type ManagedAssignment = {
+    jobName: string
+    day: string
+    startHour: string
+    endHour: string
+    done: boolean
+}
+
+export type ManagedUser = {
+    name: string
+    uId: string
+    mId: string
+    type: UserType
+    rank: Rank | null
+    qualifications: string[]
+    unitDays: number
+    homeDays: number
+    assignments: ManagedAssignment[]
+}
+
+export type DayCounts = {
+    unitDays: number
+    homeDays: number
+}
+
+export type UserUpdate = {
+    name: string
+    type: UserType
+    rank: Rank | null
+    qualifications: string[]
+}
+
+export type UserImportResult = {
+    created: number
+    updated: number
+}
+
+// Sunday is 0, matching the local calendar. Saturday is 6.
+export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const
+export type Weekday = (typeof WEEKDAYS)[number]
+
+export const WEEKDAY_LABELS: Record<Weekday, string> = {
+    0: 'א׳',
+    1: 'ב׳',
+    2: 'ג׳',
+    3: 'ד׳',
+    4: 'ה׳',
+    5: 'ו׳',
+    6: 'ש׳',
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+function realDate(value: string): Date | null {
+    if (!ISO_DATE.test(value)) return null
+    const [year, month, day] = value.split('-').map(Number)
+    const date = new Date(year, month - 1, day)
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null
+    return date
+}
+
+// Dates from start through end whose weekday is selected. An empty selection matches nothing.
+export function datesInRange(startDate: string, endDate: string, weekdays: readonly number[]): string[] {
+    const start = realDate(startDate)
+    const end = realDate(endDate)
+    if (!start || !end || endDate < startDate) return []
+    const allowed = new Set(weekdays)
+    const dates: string[] = []
+    const cursor = new Date(start.getTime())
+    while (cursor.getTime() <= end.getTime()) {
+        if (allowed.has(cursor.getDay())) {
+            const month = String(cursor.getMonth() + 1).padStart(2, '0')
+            const day = String(cursor.getDate()).padStart(2, '0')
+            dates.push(`${cursor.getFullYear()}-${month}-${day}`)
+        }
+        cursor.setDate(cursor.getDate() + 1)
+    }
+    return dates
+}
+
+// New jobs store a date range and weekdays. Older jobs stored each date in `days`.
+export function scheduledDays(job: {
+    startDate?: string
+    endDate?: string
+    weekdays?: readonly number[]
+    days?: readonly string[]
+}): string[] {
+    if (job.startDate && job.endDate && job.weekdays && job.weekdays.length > 0) {
+        return datesInRange(job.startDate, job.endDate, job.weekdays)
+    }
+    return (job.days ?? []).filter((day) => realDate(day)).sort()
+}
+
+export function jobCalendar(job: {
+    startDate?: string
+    endDate?: string
+    weekdays?: readonly number[]
+    days?: readonly string[]
+}): { startDate: string, endDate: string, weekdays: Weekday[] } | null {
+    if (job.startDate && job.endDate && realDate(job.startDate) && realDate(job.endDate) && job.endDate >= job.startDate) {
+        const weekdays = WEEKDAYS.filter((day) => job.weekdays?.includes(day))
+        if (weekdays.length > 0) return { startDate: job.startDate, endDate: job.endDate, weekdays }
+    }
+    const days = (job.days ?? []).filter((day) => realDate(day)).sort()
+    if (days.length === 0) return null
+    const weekdays = WEEKDAYS.filter((weekday) => days.some((day) => realDate(day)?.getDay() === weekday))
+    if (weekdays.length === 0) return null
+    return { startDate: days[0], endDate: days[days.length - 1], weekdays }
+}
+
+// Hebrew name and English name. MongoDB assigns the id.
+export type QualificationRecord = {
+    id: string
+    name: string
+    english: string
+}
+
+// Job on selected weekdays between a start date and an end date.
+// An end hour at or before the start hour finishes the next day.
 export type JobRecord = {
     id: string
     name: string
-    days: string[]
+    startDate: string
+    endDate: string
+    weekdays: Weekday[]
     requiredMembers: number
     startHour: string
     endHour: string
@@ -84,6 +217,7 @@ export type Assignment = {
     day: string
     slot: number
     eligibilitySnapshot: EligibilitySnapshot
+    done: boolean
 }
 
 export type ScheduleRequest = {
@@ -118,7 +252,20 @@ export type ScheduleSlot = {
     day: string
     startHour: string
     endHour: string
+    jobId?: string
+    memberId?: string
     memberName: string | null
+    weight?: number
+    done: boolean
+}
+
+// Required seats that still have no member.
+export type ScheduleOpening = {
+    jobName: string
+    day: string
+    startHour: string
+    endHour: string
+    missing: number
 }
 
 // Counts shown with the shared schedule
@@ -138,6 +285,7 @@ export type UserImpact = Impact & {
 export type ScheduleData = {
     slots: ScheduleSlot[]
     impact: Impact
+    openings?: ScheduleOpening[]
 }
 
 // One payload at entry. Type 2 and type 3 also receive roster, requests, and transition hours.

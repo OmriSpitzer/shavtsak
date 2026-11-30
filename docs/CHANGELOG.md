@@ -33,34 +33,36 @@ MongoDB connections.
 - [x] Connect the server to MongoDB. 
 - [x] Collections: `users`, `jobs`, `transitionHours`, `assignments`, `actionLog`.
 - [x] Indexes: unique `u_id`, unique `m_id`, unique job + day + slot, action log by time.
+- [x] Weight is stored on the assignment, default 1. The user has no weight.
 
 ## Version 0.4
 
 Redis cache connection.
 
 - [x] Connect the server to Redis. The client does not connect.
-- [ ] Store the session after entry by `u_id` or `m_id`.
-- [ ] Store the current and previous authentication id.
-- [ ] Cache the published schedule.
+- [x] Store the session after entry by `u_id` or `m_id`.
+- [x] Store the current and previous authentication id.
+- [x] Cache the published schedule.
 - [ ] Lock a schedule run while it writes, with a TTL.
 - [ ] Rebuild an empty Redis from MongoDB.
 - [ ] Health reports Redis.
+- [x] An assignment is done when a user has it and the time is past its end.
 
 ## Version 0.5
 
 Full implementation for type 1 and type 2.
 
 - [ ] Type 1 can change personal settings and view the schedule and their own schedule.
-- [ ] Type 1 settings do not change rank, status, weight, qualifications, or type.
+- [ ] Type 1 settings do not change rank, status, qualifications, or type.
 - [ ] Type 2 can do everything type 1 can do.
 - [ ] Type 2 can file a schedule change, manage type 1 users, import Excel, and save the transition-hours option.
-- [ ] Excel rows of name, `u_id`, and `m_id` become type 1 users. A repeated id updates the name.
+- [x] Excel rows of name, `u_id`, `m_id`, rank, and qualification cells become type 1 users. The header width sets the qualification cells. A repeated id updates that user.
 - [ ] An imported user is scheduled only after rank and day status exist.
 - [ ] The payload matches the type: schedule, jobs, and impact. Type 2 and type 3 also receive the roster, requests, and transition hours.
 - [ ] Each user sees their own impact. Type 2 and type 3 see that impact for every type 1 user.
 - [ ] An action the user's type cannot perform is absent from the list, and the API refuses it.
-- [ ] Only type 1 users are placed on jobs.
-- [ ] Scheduling stays random until version 0.6.
+- [x] Type 1, type 2, and type 3 users are placed on jobs.
+- [x] A schedule run uses the scheduler. Done assignments stay and count toward the mean.
 
 ## Version 0.6
 
@@ -68,11 +70,11 @@ Algorithm implementation.
 
 - [ ] Add one pure eligibility function in `shared/`, with no database access.
 - [ ] The client uses that function when choosing a member. The server runs it again before every write.
-- [ ] Rank is inside the job's minimum and maximum, inclusive, compared by sort order.
-- [ ] Every required qualification is already achieved. A job with no qualifications skips that check.
-- [ ] A miluim day can be assigned. Any other home day cannot. The home day after miluim can be assigned only through the home maximum work time. The first miluim day after home starts at or after the miluim minimum work time. The schedule start and end dates bound the period. A user's home is a start date and an end date.
-- [ ] A member already on an overlapping job that day and time is refused.
-- [ ] Expand each job into day slots. Give the slot to the eligible member furthest below the mean. A higher weight breaks a tie. Hebrew name order breaks a remaining tie.
-- [ ] The same inputs produce the same schedule. A slot nobody can fill stays empty.
-- [ ] Store the eligibility snapshot on the assignment. Do not rewrite it when the user changes later.
-- [ ] Remove random scheduling.
+- [x] Rank is inside the job's minimum and maximum, inclusive, compared by sort order.
+- [x] Every required qualification is already achieved. A job with no qualifications skips that check.
+- [x] A miluim day can be assigned. Any other home day cannot. The home day after miluim can be assigned only through the home maximum work time. The first miluim day after home starts at or after the miluim minimum work time. The schedule start and end dates bound the period. A user's home is a start date and an end date.
+- [x] A member already on an overlapping job that day and time is refused.
+- [x] Expand each job into day slots. Give the slot to the eligible member furthest below the mean. A higher assignment weight breaks a tie. The weight defaults to 1. Hebrew name order breaks a remaining tie.
+- [x] The same inputs produce the same schedule. A slot nobody can fill stays empty.
+- [x] Store the eligibility snapshot on the assignment. Do not rewrite it when the user changes later.
+- [x] Remove random scheduling.

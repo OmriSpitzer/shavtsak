@@ -104,6 +104,24 @@ export function openSession(user: SessionUser): Promise<StoredSession> {
   });
 }
 
+export function syncSessionUser(user: SessionUser): Promise<void> {
+  return exclusive(async () => {
+    const redis = getRedis();
+    const raw = await redis.get(userKey(user.uId));
+    if (!raw) return;
+    const existing = parseSession(raw);
+    if (!existing) return;
+    if (existing.name === user.name && existing.type === user.type && existing.mId === user.mId) return;
+    if (existing.mId !== user.mId) await redis.del(memberKey(existing.mId));
+    await writeSession({
+      ...existing,
+      name: user.name,
+      type: user.type,
+      mId: user.mId,
+    });
+  });
+}
+
 export function closeSession(uId: string, mId: string): Promise<void> {
   return exclusive(async () => {
     const redis = getRedis();

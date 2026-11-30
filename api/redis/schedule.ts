@@ -42,6 +42,10 @@ export async function cachePublishedSchedule(schedule: ScheduleData): Promise<vo
   await getRedis().set(PUBLISHED_KEY, JSON.stringify(schedule));
 }
 
+export async function clearPublishedSchedule(): Promise<void> {
+  await getRedis().del(PUBLISHED_KEY);
+}
+
 export async function withScheduleLock(work: () => Promise<void>): Promise<boolean> {
   const redis = getRedis();
   const token = crypto.randomUUID();

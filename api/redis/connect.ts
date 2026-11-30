@@ -43,6 +43,19 @@ function openConnection(url: string): Promise<RedisClient> {
   return connecting;
 }
 
+export function getRedis(): RedisClient {
+  if (!client?.isOpen) throw new Error('Redis is not connected');
+  return client;
+}
+
+export async function pingRedis(): Promise<boolean> {
+  try {
+    return (await getRedis().ping()) === 'PONG';
+  } catch {
+    return false;
+  }
+}
+
 export async function disconnectRedis(): Promise<void> {
   connecting = null;
   const current = client;

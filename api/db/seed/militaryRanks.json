@@ -1,0 +1,56 @@
+[
+  {
+    "_id": "674e00000000000000000001",
+    "name": "חייל",
+    "rank": "soldier",
+    "rank_id": 1
+  },
+  {
+    "_id": "674e00000000000000000002",
+    "name": "מ״כ",
+    "rank": "squad commander",
+    "rank_id": 1
+  },
+  {
+    "_id": "674e00000000000000000003",
+    "name": "סמל",
+    "rank": "sergeant",
+    "rank_id": 2
+  },
+  {
+    "_id": "674e00000000000000000004",
+    "name": "מ״מ",
+    "rank": "platoon commander",
+    "rank_id": 2
+  },
+  {
+    "_id": "674e00000000000000000005",
+    "name": "רס״פ",
+    "rank": "company sergeant",
+    "rank_id": 3
+  },
+  {
+    "_id": "674e00000000000000000006",
+    "name": "מ״פ",
+    "rank": "company commander",
+    "rank_id": 3
+  },
+  {
+    "_id": "674e00000000000000000007",
+    "name": "סמ״פ",
+    "rank": "co-company commander",
+    "rank_id": 3
+  },
+  {
+    "_id": "674e00000000000000000008",
+    "name": "סמג״ד",
+    "rank": "co-battalion commander",
+    "rank_id": 4
+  },
+  {
+    "_id": "674e00000000000000000009",
+    "name": "מג״ד",
+    "rank": "battalion commander",
+    "rank_id": 4
+  }
+]

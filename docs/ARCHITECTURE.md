@@ -1,6 +1,6 @@
 # Architecture
 
-Shavtsak (שבצ״ק) is a Hebrew, right-to-left military job scheduler for one unit. It runs on a phone. A type 2 or type 3 user defines jobs for specific days in a period. The scheduler fills those jobs with all types of members whose rank, qualifications, and home or miluim status allow it. Fairness comes first: job counts stay as close to the mean as possible. A weight breaks ties. Every user can see their own impact.
+Shavtsak (שבצ״ק) is a Hebrew, right-to-left military job scheduler for one unit. It runs on a phone. A type 2 or type 3 user defines jobs for selected weekdays between a start date and an end date. The scheduler fills those jobs with all types of members whose rank, qualifications, and home or miluim status allow it. Fairness comes first: job counts stay as close to the mean as possible. A weight breaks ties. Every user can see their own impact.
 
 This document is the target shape. The application is not built yet.
 
@@ -52,10 +52,10 @@ Entry is the first page. The person submits either `u_id` or `m_id`. A match ope
 | Type | Can                                                                                                                                                        |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1    | Change their own settings. View the schedule and their schedule                                                                                            |
-| 2    | Everything type 1 can do. File a schedule change. Manage type 1 users, including home or miluim, rank, qualifications, and weight. Import users from Excel. Create the transition-hours option |
+| 2    | Everything type 1 can do. File a schedule change. Manage type 1 users, including home or miluim, rank, and qualifications. Import users from Excel. Create the transition-hours option |
 | 3    | Everything type 2 can do. Approve a type 1 user as type 2, or remove that approval so they return to type 1                                                |
 
-Type 1 settings do not change rank, status, weight, qualifications, or type. Type 2 and type 3 set those. Only type 1 users are placed on jobs.
+Type 1 settings do not change rank, status, qualifications, or type. Type 2 and type 3 set those. Type 1, type 2, and type 3 users are placed on jobs. Type 2 can update and delete a type 1 user. Type 2 cannot update or delete a type 2 user. Type 3 can update and delete every user, and cannot delete the signed-in user.
 
 A viewport whose shorter side is above 720px sets one Hebrew sentence on `errorContext`, "האפליקציה זמינה למשתמשים בנייד בלבד". `ErrorPage` is the only screen, and the scheduler does not open. Phone portrait and phone landscape stay available and show the login page.
 
@@ -74,7 +74,6 @@ Every save and every schedule request is appended to the MongoDB action log with
 - Type 1, 2, or 3
 - Rank
 - Achieved qualifications
-- Weight, default 1, set by type 2 or 3
 - For each day in the period, a status of home (בית) or miluim (מילואים), set by type 2 or 3
 - Home stretches, each with a start date and an end date. The algorithm uses these dates for home.
 
@@ -82,18 +81,19 @@ Seed data and Excel samples are fictional.
 
 ### Rank
 
-Fixed order, low to high: חייל, מפקד, מ״מ, מ״פ. Compare sort order. Screens show the Hebrew name.
+Catalog order, low to high: חייל, מ״כ, סמל, מ״מ, רס״פ, מ״פ, סמ״פ, סמג״ד, מג״ד. A job's minimum and maximum use this order. Scheduling compares the catalog rank id, and more than one name can share that id. Screens show the Hebrew name.
 
 ### Job
 
-Created by type 2 or type 3. A job belongs to one period and to specific days. It may repeat across those days. Each day is scheduled on its own, and each slot on that day is handled by a member.
+Created by type 2 or type 3. A job runs on the selected weekdays between a start date and an end date. Each matching day is scheduled on its own, and each slot on that day is handled by a member. A shift may finish the next day when the end hour is at or before the start hour.
 
 - Hebrew name
-- Days in the period
+- Start date and end date
+- Weekdays, any of Sunday through Saturday
 - Required number of members that day
-- Start hour and end hour, the same on each selected day
+- Start hour and end hour, on a quarter hour (00, 15, 30, or 45), the same on each selected day
 - Minimum rank and maximum rank
-- Required qualifications, if any
+- Required qualifications, if any. Each one is the Hebrew name from the qualifications collection
 
 ### Eligibility
 
@@ -115,30 +115,38 @@ Created by type 2 or type 3. One record for the unit. The algorithm uses it as t
 - Home maximum work time. A clock time, not a date. On a member's home day after a miluim day, the member is not assigned after this time. Slots that end at or before that time may be filled. Later home days stay empty.
 - Miluim minimum work time. A clock time, not a date. On a member's first miluim day after a home day, the member is not assigned before this time.
 
-The previous day is the previous day in the period. These times apply to every type 1 member.
+The previous day is the previous day in the period. These times apply to every member.
 
 ## Schedule
 
-1. Expand each job into slots: one set per selected day, with the required number of members.
+1. Expand each job into slots: one set per selected weekday inside the start and end dates, with the required number of members.
 2. Keep only members who pass eligibility.
 3. Give the slot to the eligible member furthest below the current mean job count.
-4. When two members are equally far from the mean, the higher weight wins.
-5. When the weight is also equal, Hebrew name order decides, so the same inputs produce the same schedule.
+4. When two members are equally far from the mean, the higher assignment weight wins. That weight is stored on the assignment and defaults to 1.
+5. When the assignment weight is also equal, Hebrew name order decides, so the same inputs produce the same schedule.
 6. Update the counts and repeat. A slot nobody can fill stays empty.
 
-The weight does not pull a member ahead of someone further below the mean. Each user sees their own impact: job count, the mean, their weight, and the gap from the mean. Type 2 and type 3 also see that impact for every type 1 user.
+Done assignments stay in place and count toward the mean. The scheduler fills the other slots, then stores those assignments.
+
+The assignment weight does not pull a member ahead of someone further below the mean. Each user sees their own impact: job count, the mean, the assignment weight, and the gap from the mean. Type 2 and type 3 also see that impact for every type 1 user.
 
 ## MongoDB
 
 | Collection | Contents |
 | --- | --- |
-| `users` | Name, `u_id`, `m_id`, type, rank, qualifications, weight, day status, home start and end dates |
-| `jobs` | Period, days, required members, start hour, end hour, min rank, max rank, qualifications |
+| `militaryRanks` | Hebrew name, English name, numeric `rank_id`. MongoDB assigns the id. Several ranks can share one `rank_id` |
+| `qualifications` | Hebrew name and English name. MongoDB assigns the id. Both names are unique |
+| `users` | Name, `u_id`, `m_id`, type, rank, qualifications, day status, home start and end dates |
+| `jobs` | Start date, end date, weekdays, required members, start hour, end hour, min rank, max rank, qualifications |
 | `transitionHours` | Schedule start and end dates, home maximum work time, miluim minimum work time |
-| `assignments` | Member, job, day, slot, eligibility snapshot |
+| `assignments` | Member, job, day, slot, eligibility snapshot (weight defaults to 1), done |
 | `actionLog` | Saves and requests, with the authentication id |
 
-Indexes: unique `u_id`, unique `m_id`, unique assignment key of job + day + slot, action log by time.
+Indexes: unique military-rank Hebrew name, unique military-rank English name, unique qualification Hebrew name, unique qualification English name, unique `u_id`, unique `m_id`, unique assignment key of job + day + slot, action log by time.
+
+`api/db/scripts/run_seed.js` inserts every JSON file in `api/db/seed`. `api/db/scripts/empty_db.js` deletes the documents in every collection. `api/db/scripts/init_db.js` empties the database, then inserts the seeds.
+
+An assignment is done when a user has it and the current time is at or after its end. A shift whose end hour is at or before its start hour ends the next day.
 
 ## Redis
 
@@ -159,11 +167,11 @@ JSON over HTTP. Paths stay English. User-facing text is Hebrew. Errors return a 
 - Type 3: approve type 2, or remove that approval
 - Health: API, MongoDB, Redis
 
-Excel import accepts a sheet of name, `u_id`, and `m_id`. Those rows become type 1 users. A repeated id updates the name. Imported users are scheduled only after rank and day status exist.
+Excel import reads the first sheet. The header starts with `name`, `u_id`, `m_id`, and `rank`. Every later header cell is one qualification cell, so the header width sets how many qualification values a row can hold. Empty qualification cells are skipped. A new row becomes a type 1 user. A repeated `u_id` or `m_id` updates that user's name, ids, rank, and qualifications, and leaves type, day status, and home stretches as they are. Rank and qualifications must already exist. An imported user is scheduled only after rank and day status exist. Type 2 can import or update type 1 users. Type 3 can import or update every user.
 
 ## App
 
-The app is a mobile Hebrew interface. Direction is `rtl`, language is `he`.
+The app is a mobile Hebrew interface. Direction is `rtl`, language is `he`. The schedule page is a week calendar of the signed-in user's assignments. Choosing a day lists that day's assignments, or אין שיבוצים when that day has none. ניהול שיבוצים uses the same day list under a month calendar.
 
 Five React contexts own the app state. `userContext`, `uiContext`, and `interfaceContext` load from one stub payload until entry calls the API.
 

@@ -13,7 +13,6 @@ export type UserDocument = {
   type: UserType
   rank: Rank | null
   qualifications: string[]
-  weight: number
   days: Map<string, DayStatus>
   home: HomePeriod[]
 };
@@ -30,7 +29,6 @@ const users = new Schema<UserDocument>({
   type: { type: Number, required: true, enum: [1, 2, 3] },
   rank: { type: String, enum: [...RANKS, null], default: null },
   qualifications: { type: [String], default: [] },
-  weight: { type: Number, default: 1 },
   days: {
     type: Map,
     of: { type: String, enum: ['home', 'miluim'] },

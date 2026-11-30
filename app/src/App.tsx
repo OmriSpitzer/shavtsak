@@ -1,5 +1,5 @@
 import {
-  ErrorPage, HomePage, LoadingPage, LoginPage,
+  AssignmentsPage, ErrorPage, HomeOverview, HomePage, JobsPage, LoadingPage, LoginPage, UsersPage
 } from './pages/index.js'
 import Schedule from './components/Schedule.tsx'
 import { createBrowserRouter, Outlet, RouterProvider } from 'react-router'
@@ -29,8 +29,11 @@ const router = createBrowserRouter([
         path: '/',
         element: <HomePage />,
         children: [
-          { index: true, element: <Schedule isCalendar={false} /> },
+          { index: true, element: <HomeOverview /> },
           { path: 'schedule', element: <Schedule isCalendar={true} /> },
+          { path: 'assignments', element: <AssignmentsPage /> },
+          { path: 'jobs', element: <JobsPage /> },
+          { path: 'users', element: <UsersPage /> },
         ],
       },
     ],

@@ -1,7 +1,10 @@
 import mongoose from 'mongoose';
+import './militaryRanks.ts';
+import './qualifications.ts';
 import type { Express } from 'express';
 import type { Server } from 'node:http';
 import { disconnectRedis } from '../redis/connect.ts';
+import { stopAuthenticationRotation } from '../redis/session.ts';
 
 const options = {
   serverSelectionTimeoutMS: 5000,
@@ -29,6 +32,7 @@ export function disconnectDatabase(): Promise<void> {
 }
 
 async function shutdown() {
+  stopAuthenticationRotation();
   const httpServer = server;
   if (httpServer) await new Promise((resolve) => httpServer.close(resolve));
   await disconnectDatabase();

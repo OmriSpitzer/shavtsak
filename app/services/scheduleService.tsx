@@ -1,5 +1,12 @@
-import { type ScheduleData } from '@shared/systemTypes.tsx'
+import { type ScheduleData, type UserData } from '@shared/systemTypes.tsx'
 import { request } from './api.ts'
+
+function authHeaders(user: UserData): HeadersInit {
+  return {
+    'x-user-id': user.uId,
+    'x-authentication-id': user.authenticationId,
+  }
+}
 
 // Get the schedule 
 export async function getSchedule(): Promise<ScheduleData | null> {
@@ -27,6 +34,16 @@ export async function updateSchedule(data: ScheduleData): Promise<void> {
 }
 
 // Run the schedule algorithm
-export async function runSchedule(): Promise<void> {
-  await request<void>('/schedule/run', { method: 'POST' })
+export function runSchedule(user: UserData): Promise<{ assignments: number }> {
+  return request<{ assignments: number }>('/schedule/run', {
+    method: 'POST',
+    headers: authHeaders(user),
+  })
+}
+
+export function deleteSchedule(user: UserData): Promise<void> {
+  return request<void>('/schedule', {
+    method: 'DELETE',
+    headers: authHeaders(user),
+  })
 }

@@ -1,8 +1,8 @@
 [
   {
     "_id": "674d00000000000000000001",
-    "homeMaxWorkTime": "18:00",
-    "miluimMinWorkTime": "08:00",
+    "homeMaxWorkTime": "08:00",
+    "miluimMinWorkTime": "16:00",
     "startDate": "2026-12-06T00:00:00.000Z",
     "endDate": "2027-02-06T00:00:00.000Z"
   }
