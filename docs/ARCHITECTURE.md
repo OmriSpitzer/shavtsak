@@ -146,7 +146,7 @@ Indexes: unique military-rank Hebrew name, unique military-rank English name, un
 
 `api/db/scripts/run_seed.js` inserts every JSON file in `api/db/seed`. `api/db/scripts/empty_db.js` deletes the documents in every collection. `api/db/scripts/init_db.js` empties the database, then inserts the seeds.
 
-An assignment is done when a user has it and the current time is at or after its end. A shift whose end hour is at or before its start hour ends the next day.
+An assignment is done when a user has it and the current time is at or after its end. A shift whose end hour is at or before its start hour ends the next day. Type 2 and type 3 can add one assignment from a job, change its assignee, or delete it. The job, day, and hours stay in place when the assignee changes. Empty seats are shown in blue.
 
 ## Redis
 

@@ -38,7 +38,7 @@ The client reaches data only through the API. A cold Redis is rebuilt from Mongo
 - Eligibility is one shared function. The server runs it again before saving.
 - Fairness is first: move the member furthest below the mean. The assignment weight decides a tie and defaults to 1. Done assignments stay and count toward that mean. Impact is visible to that user.
 - Saves and schedule requests go to the action log and match the current or previous authentication id.
-- Type 3 is the only user who can approve or remove type 2.
+- Type 2 and type 3 can add one assignment from a job, change its assignee, or delete it. Empty seats are blue. Type 3 is the only user who can approve or remove type 2.
 - Fixtures and Excel samples are fictional. One unit. No payroll and no live updates.
 - Assignment snapshots stay as written when a user changes later.
 

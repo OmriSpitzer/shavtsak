@@ -136,7 +136,7 @@ export class Scheduler {
 }
 
 // The four fixed ranks keep their sort order. A military-rank row replaces that level.
-function rankLevels(ranks: readonly SchedulerRank[]): Map<string, number> {
+export function rankLevels(ranks: readonly SchedulerRank[]): Map<string, number> {
   const levels = new Map<string, number>(RANKS.map((name, index) => [name, index + 1]));
   for (const rank of ranks) {
     const name = rank.name.trim();

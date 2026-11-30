@@ -229,14 +229,14 @@ export function HomeOverview() {
         ) : (
           <ul className="flex flex-col gap-2">
             {upcoming.map((row) => (
-              <li key={row.key} className="rounded-2xl border border-emerald-100 px-3 py-3">
+              <li key={row.key} className={`rounded-2xl border px-3 py-3 ${row.missing > 0 ? 'border-blue-200 bg-blue-50' : 'border-emerald-100'}`}>
                 <p className="m-0 font-medium text-emerald-950">{row.jobName || 'משימה'}</p>
                 <p className="mt-1 text-sm text-emerald-800">{hebrewDate(row.day)}</p>
                 <p className="mt-1 text-sm text-emerald-800" dir="ltr">{row.startHour}–{row.endHour}</p>
                 <p className="mt-1 text-sm text-emerald-900">
                   {row.members.length > 0 ? row.members.join(', ') : 'ללא משתמש'}
                 </p>
-                {row.missing > 0 && <p className="mt-1 text-sm text-emerald-800">חסרים {row.missing}</p>}
+                {row.missing > 0 && <p className="mt-1 text-sm text-blue-800">חסרים {row.missing}</p>}
               </li>
             ))}
           </ul>
@@ -252,7 +252,7 @@ export function HomeOverview() {
             </Link>
           )}
           {openSeats > 0 && (
-            <Link to="/assignments" className="rounded-2xl border border-emerald-100 px-3 py-3 text-sm font-medium text-emerald-950">
+            <Link to="/assignments" className="rounded-2xl border border-blue-200 bg-blue-50 px-3 py-3 text-sm font-medium text-blue-800">
               {openSeats} מקומות פנויים
             </Link>
           )}

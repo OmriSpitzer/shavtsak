@@ -50,6 +50,7 @@ export async function loadPublishedSchedule(): Promise<ScheduleData> {
     const job = jobs.find((item) => String(item._id) === assignment.jobId);
     const member = users.find((item) => item.u_id === assignment.memberId);
     return {
+      id: String(assignment._id),
       jobName: job?.name ?? '',
       day: assignment.day,
       startHour: job?.startHour ?? '',
@@ -85,6 +86,7 @@ export async function scheduleOpenings(slots: ScheduleSlot[]): Promise<ScheduleO
       const missing = job.requiredMembers - filled;
       if (missing <= 0) continue;
       openings.push({
+        jobId,
         jobName: job.name,
         day,
         startHour: job.startHour,

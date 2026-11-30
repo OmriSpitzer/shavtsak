@@ -248,6 +248,7 @@ export type ActionLogRow = {
 
 // One filled job on the shared schedule
 export type ScheduleSlot = {
+    id?: string
     jobName: string
     day: string
     startHour: string
@@ -261,6 +262,7 @@ export type ScheduleSlot = {
 
 // Required seats that still have no member.
 export type ScheduleOpening = {
+    jobId?: string
     jobName: string
     day: string
     startHour: string

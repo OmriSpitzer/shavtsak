@@ -47,3 +47,26 @@ export function deleteSchedule(user: UserData): Promise<void> {
     headers: authHeaders(user),
   })
 }
+
+export function createAssignment(user: UserData, jobId: string, day: string, memberId: string): Promise<ScheduleData> {
+  return request<ScheduleData>('/schedule/assignments', {
+    method: 'POST',
+    headers: authHeaders(user),
+    body: JSON.stringify({ jobId, day, memberId }),
+  })
+}
+
+export function changeAssignment(user: UserData, id: string, memberId: string): Promise<ScheduleData> {
+  return request<ScheduleData>(`/schedule/assignments/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: authHeaders(user),
+    body: JSON.stringify({ memberId }),
+  })
+}
+
+export function deleteAssignment(user: UserData, id: string): Promise<ScheduleData> {
+  return request<ScheduleData>(`/schedule/assignments/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: authHeaders(user),
+  })
+}

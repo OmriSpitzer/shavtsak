@@ -8,6 +8,7 @@ import { sendError } from '../globals.ts';
 import { cachePublishedSchedule, clearPublishedSchedule, readCachedSchedule, withScheduleLock } from '../redis/schedule.ts';
 import { acceptsAuthentication, getSession } from '../redis/session.ts';
 import { createSchedule } from '../scheduler/createSchedule.ts';
+import { AssignmentEditError, changeAssignment, insertAssignment, removeAssignment } from '../scheduler/editAssignment.ts';
 
 function isUserType(value: number): value is UserType {
   return value === 1 || value === 2 || value === 3;
@@ -40,12 +41,20 @@ async function requireManager(req: Request, res: Response) {
 
 const router = Router();
 
+async function publishedSchedule(): Promise<ScheduleData> {
+  const schedule = await loadPublishedSchedule();
+  await cachePublishedSchedule(schedule);
+  schedule.openings = await scheduleOpenings(schedule.slots);
+  return schedule;
+}
+
 router.get('/', async (_req, res) => {
   const cached = await readCachedSchedule();
-  const schedule = cached
+  const usable = !!cached && cached.slots.every((slot) => typeof slot.id === 'string' && slot.id !== '');
+  const schedule = usable
     ? applyAssignmentDone(cached)
-    : applyAssignmentDone(await loadPublishedSchedule());
-  if (cached) await syncAssignmentDone();
+    : await loadPublishedSchedule();
+  if (usable) await syncAssignmentDone();
   else await cachePublishedSchedule(schedule);
   schedule.openings = await scheduleOpenings(schedule.slots);
   res.json(schedule);
@@ -102,6 +111,81 @@ router.post('/run', async (req, res) => {
     return;
   }
   res.json({ assignments });
+});
+
+function textField(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+async function editSchedule(
+  res: Response,
+  authenticationId: string,
+  detail: Record<string, string>,
+  edit: () => Promise<void>,
+) {
+  let schedule: ScheduleData | null = null;
+  let failure = '';
+  const locked = await withScheduleLock(async () => {
+    try {
+      await edit();
+      schedule = await publishedSchedule();
+      await ActionLog.create({
+        at: new Date(),
+        authenticationId,
+        kind: 'scheduleRequest',
+        applied: true,
+        detail,
+      });
+    } catch (error) {
+      if (!(error instanceof AssignmentEditError)) throw error;
+      failure = error.message;
+    }
+  });
+  if (!locked) {
+    sendError(res, 409, 'schedule_locked', 'השיבוץ רץ כעת. נסו שוב');
+    return;
+  }
+  if (failure || !schedule) {
+    sendError(res, 400, 'invalid_assignment', failure || 'השיבוץ נכשל');
+    return;
+  }
+  res.json(schedule);
+}
+
+router.post('/assignments', async (req, res) => {
+  const authenticationId = await requireManager(req, res);
+  if (!authenticationId) return;
+  const jobId = textField(req.body?.jobId);
+  const day = textField(req.body?.day);
+  const memberId = textField(req.body?.memberId);
+  if (!jobId || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !memberId) {
+    sendError(res, 400, 'invalid_assignment', 'השיבוץ שנשלח אינו תקין');
+    return;
+  }
+  await editSchedule(res, authenticationId, { op: 'insert', jobId, day, memberId }, () => insertAssignment({ jobId, day, memberId }));
+});
+
+router.patch('/assignments/:id', async (req, res) => {
+  const authenticationId = await requireManager(req, res);
+  if (!authenticationId) return;
+  const id = textField(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
+  const memberId = textField(req.body?.memberId);
+  if (!id || !memberId) {
+    sendError(res, 400, 'invalid_assignment', 'השיבוץ שנשלח אינו תקין');
+    return;
+  }
+  await editSchedule(res, authenticationId, { op: 'change', id, memberId }, () => changeAssignment(id, memberId));
+});
+
+router.delete('/assignments/:id', async (req, res) => {
+  const authenticationId = await requireManager(req, res);
+  if (!authenticationId) return;
+  const id = textField(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
+  if (!id) {
+    sendError(res, 400, 'invalid_assignment', 'השיבוץ שנשלח אינו תקין');
+    return;
+  }
+  await editSchedule(res, authenticationId, { op: 'delete', id }, () => removeAssignment(id));
 });
 
 router.delete('/', async (req, res) => {
