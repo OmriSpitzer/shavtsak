@@ -30,11 +30,6 @@ function routeId(value: string | string[] | undefined): string {
   return typeof id === 'string' ? id.trim() : '';
 }
 
-function headerValue(req: Request, name: string): string {
-  const value = req.get(name);
-  return typeof value === 'string' ? value.trim() : '';
-}
-
 function isClock(value: unknown): value is string {
   if (typeof value !== 'string' || !/^([01]\d|2[0-3]):([0-5]\d)$/.test(value)) return false;
   return QUARTER_MINUTES.has(Number(value.slice(3)));
@@ -82,8 +77,8 @@ function asRecord(job: StoredJob): JobRecord | null {
 }
 
 async function requireManager(req: Request, res: Response) {
-  const uId = headerValue(req, 'x-user-id');
-  const authenticationId = headerValue(req, 'x-authentication-id');
+  const uId = req.get('uId')?.trim() ?? '';
+  const authenticationId = req.get('authenticationId')?.trim() ?? '';
   if (!uId || !authenticationId) {
     sendError(res, 401, 'missing_authentication', 'נדרשת כניסה מחדש');
     return null;

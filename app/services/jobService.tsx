@@ -3,8 +3,8 @@ import { request } from './api.ts'
 
 function authHeaders(user: UserData): HeadersInit {
   return {
-    'x-user-id': user.uId,
-    'x-authentication-id': user.authenticationId,
+    uId: user.uId,
+    authenticationId: user.authenticationId,
   }
 }
 

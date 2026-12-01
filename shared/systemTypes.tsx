@@ -305,3 +305,15 @@ export type EntryResponse = {
     authenticationId: string
     payload: EntryPayload
 }
+
+// Health state
+export type HealthState = 'ok' | 'error';
+
+// Health check response
+export type HealthResponse = {
+    api: HealthState
+    connections: {
+        mongodb: HealthState
+        redis: HealthState
+    }
+}
