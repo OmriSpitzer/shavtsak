@@ -1,15 +1,17 @@
 import express from 'express';
 import cors from 'cors';
-import { config } from './config.js';
-import { connectDatabase } from './db/connect.ts';
+import CONFIG from './config.js';
+import { openConnection, startServer } from './db/connect.ts';
 import { sendError } from './globals.ts';
 import userRoutes from './routes/userRoutes.tsx';
 import scheduleRoutes from './routes/scheduleRoutes.tsx';
 
+// App constructor
 const app = express();
-
-app.use(cors());
 app.use(express.json());
+
+// Cors injection
+app.use(cors());
 
 // Routes
 app.use('/users', userRoutes);
@@ -31,4 +33,21 @@ app.use((error, _req, res, next) => {
   sendError(res, 500, 'internal_error', 'אירעה שגיאה. נסו שוב');
 });
 
-await connectDatabase(config.mongodbUri, app, config.port);
+// Connect to db
+let server;
+try {
+  console.log('- '.repeat(50));
+  console.log('Starting server...');
+  // mongodb uri check
+  if (!CONFIG.mongodbUri) throw new Error('MONGODB_URI is not set');
+
+  // open connection to db
+  await openConnection(CONFIG.mongodbUri);
+  console.log('Connected to MongoDB');
+
+  // start server
+  server = await startServer(app, CONFIG.port);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+}

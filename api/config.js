@@ -1,12 +1,10 @@
 import 'dotenv/config';
 
-const user = encodeURIComponent(process.env.DB_USER ?? '');
-const pass = encodeURIComponent(process.env.DB_PASS ?? '');
-const mongodbUri = (process.env.MONGODB_URI ?? '')
-  .replaceAll('{DB_USER}', user)
-  .replaceAll('{DB_PASS}', pass);
-
-export const config = {
+// Config object
+const CONFIG = {
   port: process.env.PORT || 3000,
-  mongodbUri,
+  mongodbUri: process.env.MONGODB_URI || '',
 };
+
+// Export config
+export default CONFIG;
