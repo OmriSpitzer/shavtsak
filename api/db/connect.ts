@@ -6,60 +6,60 @@ import type { Server } from 'node:http';
 import { disconnectRedis } from '../redis/connect.ts';
 import { stopAuthenticationRotation } from '../redis/session.ts';
 
+// Globals
 const options = {
   serverSelectionTimeoutMS: 5000,
   maxPoolSize: 10,
 } as const;
 
-let connecting: Promise<typeof mongoose> | null = null;
+// Mongo connection promise
+let mongoConnection: Promise<typeof mongoose> | null = null;
+
+// Server promise
 let server: Server | undefined;
 
-function openConnection(uri: string): Promise<typeof mongoose> {
+// Connect to database
+export function openConnection(uri: string): Promise<typeof mongoose> {
+  // Connection already open
   if (mongoose.connection.readyState === 1) return Promise.resolve(mongoose);
-  if (!connecting) {
+
+  // Connection not open
+  if (!mongoConnection) {
     mongoose.set('autoIndex', process.env.NODE_ENV !== 'production');
-    connecting = mongoose.connect(uri, options).catch((error: unknown) => {
-      connecting = null;
+    
+    try{
+      mongoConnection = mongoose.connect(uri, options);
+    } catch (error: unknown) {
+      mongoConnection = null;
       throw error;
-    });
+    }
   }
-  return connecting;
+
+  // Return connection promise
+  return mongoConnection;
 }
 
-export function disconnectDatabase(): Promise<void> {
-  connecting = null;
-  return mongoose.disconnect();
-}
-
+// Shutdown server
 async function shutdown() {
   stopAuthenticationRotation();
   const httpServer = server;
   if (httpServer) await new Promise((resolve) => httpServer.close(resolve));
   await disconnectDatabase();
   await disconnectRedis();
+
   process.exit(0);
 }
 
-export async function connectDatabase(
-  uri: string | undefined,
-  app: Express,
-  port: number | string,
-): Promise<void> {
-  try {
-    if (!uri) throw new Error('MONGODB_URI is not set');
-    await openConnection(uri);
-    console.log('Connected to MongoDB');
-    server = app.listen(port, () => {
-      console.log(`Server is running on port ${port}`);
-    });
-    process.on('SIGINT', () => {
-      void shutdown();
-    });
-    process.on('SIGTERM', () => {
-      void shutdown();
-    });
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
-  }
+// Start server and listen for shutdown signals
+export async function startServer(app:Express, port: number): Promise<Server> {
+  server = app.listen(port, () => {
+    console.log(`Server is running on port ${port}`);
+    console.log('- '.repeat(50)+ '\n\n');
+  });
+
+  // Shutdown signals
+  process.on('SIGINT', () => void shutdown());
+  process.on('SIGTERM', () => void shutdown());
+
+  return server;
 }

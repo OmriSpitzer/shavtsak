@@ -2,21 +2,25 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
+
 import { config } from './config.js';
 import { connectDatabase } from './db/connect.ts';
 import { connectRedis } from './redis/connect.ts';
 import { startAuthenticationRotation } from './redis/session.ts';
+
 import { sendError } from './globals.ts';
 import userRoutes from './routes/userRoutes.tsx';
 import scheduleRoutes from './routes/scheduleRoutes.tsx';
 import jobRoutes from './routes/jobRoutes.tsx';
 
+// App constructor
 const app = express();
-const clientDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app/dist');
-const serveClient = process.env.NODE_ENV === 'production';
 
-app.use(cors());
 app.use(express.json());
+
+
+// Cors injection
+app.use(cors());
 
 // Routes. The Vite dev server strips /api, so local requests arrive without it.
 app.use('/api/users', userRoutes);
@@ -66,6 +70,23 @@ app.use((error, _req, res, next) => {
   sendError(res, 500, 'internal_error', 'אירעה שגיאה. נסו שוב');
 });
 
-await connectRedis(config.redisUrl);
-startAuthenticationRotation();
-await connectDatabase(config.mongodbUri, app, config.port);
+
+// Connect to db
+let server;
+try {
+  console.log('- '.repeat(50));
+  console.log('Starting server...');
+  // mongodb uri check
+  if (!CONFIG.mongodbUri) throw new Error('MONGODB_URI is not set');
+
+  // open connection to db
+  await openConnection(CONFIG.mongodbUri);
+  console.log('Connected to MongoDB');
+
+  // start server
+  server = await startServer(app, CONFIG.port);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+}
+
