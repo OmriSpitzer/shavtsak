@@ -71,7 +71,6 @@ try {
   // Open MongoDB connection
   await openConnection(CONFIG.mongodbUri);
   console.log('Connected to MongoDB');
-
   // Start the HTTP server
   server = app.listen(CONFIG.port, () => {
     console.log(`Server is running on port ${CONFIG.port}`);
