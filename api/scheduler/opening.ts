@@ -1,5 +1,5 @@
 import { MINUTES_IN_A_DAY } from './constants.tsx';
-import type { TimeRange } from './member.ts';
+import type { TimeRange } from './types.ts';
 
 const DAY_HOUR = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 

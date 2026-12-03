@@ -1,13 +1,13 @@
 import { scheduledDays, type DayStatus } from '../../shared/systemTypes.tsx';
-import { Assignment } from '../db/assignments.ts';
-import { Job } from '../db/jobs.ts';
+import { Assignment, AssignmentSchema } from '../db/assignments.ts';
+import { JobSchema } from '../db/jobs.ts';
 import { MilitaryRank } from '../db/militaryRanks.ts';
 import { syncAssignmentDone, loadPublishedSchedule } from '../db/publishedSchedule.ts';
 import { TransitionHours } from '../db/transitionHours.ts';
 import { User } from '../db/users.ts';
 import { cachePublishedSchedule } from '../redis/schedule.ts';
-import type { ScheduleWindow } from './eligibility.ts';
-import { Scheduler, type SchedulerAssignment, type SchedulerInput } from './scheduler.ts';
+import { Scheduler } from './scheduler.ts';
+import type { ScheduleWindow, SchedulerAssignment, SchedulerInput } from './types.ts';
 
 function dateKey(value: Date | string): string {
   const date = value instanceof Date ? value : new Date(value);
@@ -30,10 +30,10 @@ function readDays(value: unknown): Record<string, DayStatus> {
 async function loadInput(): Promise<SchedulerInput> {
   const [users, jobs, ranks, windows, assignments] = await Promise.all([
     User.find().lean(),
-    Job.find().lean(),
+    JobSchema.find().lean(),
     MilitaryRank.find().lean(),
     TransitionHours.find().limit(1).lean(),
-    Assignment.find({ done: true }).lean(),
+    AssignmentSchema.find({ done: true }).lean(),
   ]);
   const saved = windows[0];
   const window: ScheduleWindow | null = saved
@@ -44,16 +44,20 @@ async function loadInput(): Promise<SchedulerInput> {
       endDate: dateKey(saved.endDate),
     }
     : null;
-  const doneAssignments: SchedulerAssignment[] = assignments.map((assignment) => ({
-    memberId: assignment.memberId,
-    jobId: assignment.jobId,
-    day: assignment.day,
-    slot: assignment.slot,
-    done: true,
-  }));
+  const doneAssignments: SchedulerAssignment[] = assignments.map((assignment) => {
+    const record = new Assignment(assignment);
+    return {
+      memberId: record.memberId,
+      jobId: record.jobId,
+      day: record.day,
+      slot: record.slot,
+      done: true,
+    };
+  });
   return {
     users: users.map((user) => ({
       uId: user.u_id,
+      mId: user.m_id,
       name: user.name,
       type: user.type,
       rank: user.rank,
@@ -87,9 +91,9 @@ async function loadInput(): Promise<SchedulerInput> {
 // Runs the scheduler, keeps done assignments, and stores the new ones.
 export async function createSchedule(): Promise<number> {
   await syncAssignmentDone();
-  const created = new Scheduler(await loadInput()).create();
-  await Assignment.deleteMany({ done: { $ne: true } });
-  if (created.length > 0) await Assignment.insertMany(created);
+  const created = Scheduler.create(await loadInput()).map((item) => new Assignment(item));
+  await AssignmentSchema.deleteMany({ done: { $ne: true } });
+  if (created.length > 0) await AssignmentSchema.insertMany(created.map((item) => item.toDocument()));
   await cachePublishedSchedule(await loadPublishedSchedule());
   return created.length;
 }

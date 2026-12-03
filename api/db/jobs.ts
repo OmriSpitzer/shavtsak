@@ -1,5 +1,5 @@
 import { Schema, model } from 'mongoose';
-import { RANKS, type Rank, type Weekday } from '../../shared/systemTypes.tsx';
+import { RANKS, WEEKDAYS, type JobRecord as JobData, type Rank, type Weekday } from '../../shared/systemTypes.tsx';
 
 // weekdays use the local calendar: 0 is Sunday and 6 is Saturday.
 // An end hour at or before the start hour finishes the next day.
@@ -15,6 +15,120 @@ export type JobDocument = {
   maxRank: Rank
   qualifications: string[]
 };
+
+// Job class
+export class Job {
+  readonly id: string;
+  readonly name: string;
+  readonly startDate: string;
+  readonly endDate: string;
+  readonly weekdays: Weekday[];
+  readonly requiredMembers: number;
+  readonly startHour: string;
+  readonly endHour: string;
+  readonly minRank: Rank;
+  readonly maxRank: Rank;
+  readonly qualifications: string[];
+
+  constructor(body: unknown) {
+    if (!body || typeof body !== 'object') throw new TypeError('job is invalid');
+    const data = body as {
+      _id?: unknown
+      name?: unknown
+      startDate?: unknown
+      endDate?: unknown
+      weekdays?: unknown
+      requiredMembers?: unknown
+      startHour?: unknown
+      endHour?: unknown
+      minRank?: unknown
+      maxRank?: unknown
+      qualifications?: unknown
+    };
+    if (typeof data.name !== 'string' || data.name.trim() === '') throw new TypeError('job is invalid');
+    if (!this.isDate(data.startDate) || !this.isDate(data.endDate) || data.endDate < data.startDate) throw new TypeError('job is invalid');
+    const days = data.weekdays;
+    if (!Array.isArray(days) || days.length === 0 || days.some((day) => !this.isWeekday(day))) throw new TypeError('job is invalid');
+    const weekdays = WEEKDAYS.filter((day) => days.includes(day));
+    if (weekdays.length !== new Set(days).size) throw new TypeError('job is invalid');
+    const requiredMembers = data.requiredMembers;
+    if (typeof requiredMembers !== 'number' || !Number.isInteger(requiredMembers) || requiredMembers < 1) throw new TypeError('job is invalid');
+    if (!this.isClock(data.startHour) || !this.isClock(data.endHour)) throw new TypeError('job is invalid');
+    if (!this.isRank(data.minRank) || !this.isRank(data.maxRank)) throw new TypeError('job is invalid');
+    if (RANKS.indexOf(data.minRank) > RANKS.indexOf(data.maxRank)) throw new TypeError('job is invalid');
+    if (!Array.isArray(data.qualifications) || data.qualifications.some((item) => typeof item !== 'string')) throw new TypeError('job is invalid');
+    this.id = data._id == null ? '' : String(data._id);
+    this.name = data.name.trim();
+    this.startDate = data.startDate;
+    this.endDate = data.endDate;
+    this.weekdays = weekdays;
+    this.requiredMembers = requiredMembers;
+    this.startHour = data.startHour;
+    this.endHour = data.endHour;
+    this.minRank = data.minRank;
+    this.maxRank = data.maxRank;
+    this.qualifications = [...new Set(data.qualifications.map((item) => item.trim()).filter((item) => item !== ''))];
+  }
+
+  toDocument(): JobDocument {
+    return {
+      name: this.name,
+      startDate: this.startDate,
+      endDate: this.endDate,
+      weekdays: this.weekdays,
+      requiredMembers: this.requiredMembers,
+      startHour: this.startHour,
+      endHour: this.endHour,
+      minRank: this.minRank,
+      maxRank: this.maxRank,
+      qualifications: this.qualifications,
+    };
+  }
+
+  // Return JSON representation
+  toJSON(id: unknown = this.id): JobData {
+    return {
+      id: String(id),
+      name: this.name,
+      startDate: this.startDate,
+      endDate: this.endDate,
+      weekdays: this.weekdays,
+      requiredMembers: this.requiredMembers,
+      startHour: this.startHour,
+      endHour: this.endHour,
+      minRank: this.minRank,
+      maxRank: this.maxRank,
+      qualifications: this.qualifications,
+    };
+  }
+
+  // Return string representation
+  toString(): string {
+    return this.name;
+  }
+
+  private static readonly quarterMinutes = new Set([0, 15, 30, 45]);
+
+  private isRank(value: unknown): value is Rank {
+    return typeof value === 'string' && (RANKS as readonly string[]).includes(value);
+  }
+
+  private isWeekday(value: unknown): value is Weekday {
+    return typeof value === 'number' && (WEEKDAYS as readonly number[]).includes(value);
+  }
+
+  private isClock(value: unknown): value is string {
+    if (typeof value !== 'string' || !/^([01]\d|2[0-3]):([0-5]\d)$/.test(value)) return false;
+    return Job.quarterMinutes.has(Number(value.slice(3)));
+  }
+
+  private isDate(value: unknown): value is string {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  }
+}
 
 const jobs = new Schema<JobDocument>({
   name: { type: String, required: true },
@@ -36,4 +150,4 @@ const jobs = new Schema<JobDocument>({
   qualifications: { type: [String], default: [] },
 }, { collection: 'jobs' });
 
-export const Job = model<JobDocument>('Job', jobs);
+export const JobSchema = model<JobDocument>('JobSchema', jobs);

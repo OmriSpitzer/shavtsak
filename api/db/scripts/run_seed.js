@@ -5,8 +5,8 @@ import mongoose from 'mongoose';
 import { config } from '../../config.js';
 import {
   ActionLog,
-  Assignment,
-  Job,
+  AssignmentSchema,
+  JobSchema,
   MilitaryRank,
   Qualification,
   TransitionHours,
@@ -17,9 +17,9 @@ const models = {
   militaryRanks: MilitaryRank,
   qualifications: Qualification,
   users: User,
-  jobs: Job,
+  jobs: JobSchema,
   transitionHours: TransitionHours,
-  assignments: Assignment,
+  assignments: AssignmentSchema,
   actionLog: ActionLog,
 };
 

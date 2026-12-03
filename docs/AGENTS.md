@@ -4,6 +4,8 @@ Military job scheduler (שבצ״ק) for one unit. Hebrew, right to left, phone o
 
 This file wins on agent scope. `ARCHITECTURE.md` wins on system shape. When they diverge, update both in the same change.
 
+Do not change comments already created.
+
 ## Docs
 
 Three user types share one mobile scheduler. Type 1 edits personal settings and views the schedule. The schedule page is a week calendar. Choosing a day lists that day's assignments, or says there are none. Type 2 also files schedule changes, manages type 1 users, imports Excel, and creates the transition-hours option. Type 3 also approves a type 1 user as type 2, or removes that approval. Fairness keeps job counts near the mean. The assignment weight breaks ties and defaults to 1. Each user sees their impact. Entry by `u_id` or `m_id` loads everything for that user once. A loader covers the wait.

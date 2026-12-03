@@ -60,6 +60,7 @@ app.use((error, _req, res, next) => {
   sendError(res, 500, 'internal_error', 'אירעה שגיאה. נסו שוב');
 });
 
+// Connect to Redis
 await connectRedis(CONFIG.redisUrl);
 startAuthenticationRotation();
 

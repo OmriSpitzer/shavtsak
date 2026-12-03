@@ -1,36 +1,19 @@
-import { Router, type Response } from 'express';
+import { Router, type Request, type Response } from 'express';
 import type { ScheduleData } from '../../shared/systemTypes.tsx';
 import { ActionLog } from '../db/actionLog.ts';
-import { Assignment } from '../db/assignments.ts';
+import { AssignmentSchema } from '../db/assignments.ts';
 import { applyAssignmentDone, loadPublishedSchedule, scheduleOpenings, syncAssignmentDone } from '../db/publishedSchedule.ts';
-import { sendError } from '../globals.ts';
+import { adminAuthentication, sendError } from '../globals.ts';
 import { cachePublishedSchedule, clearPublishedSchedule, readCachedSchedule, withScheduleLock } from '../redis/schedule.ts';
-import { acceptsAuthentication, getSession } from '../redis/session.ts';
 import { createSchedule } from '../scheduler/createSchedule.ts';
-import { AssignmentEditError, changeAssignment, insertAssignment, removeAssignment } from '../scheduler/editAssignment.ts';
-
-// Check if the user is a admin in the system
-const isAdmin = async (uId: string, authenticationId: string): Promise<{status: number, code: string, message: string} | null> => {
-  // Check none empty values
-  if (!uId || !authenticationId) 
-    return { status: 401, code: 'missing_authentication', message: 'נדרשת כניסה מחדש' };
-
-  // Check if user has a session
-  const session = await getSession(uId);
-  if (!session || !acceptsAuthentication(session, authenticationId)) 
-    return { status: 401, code: 'invalid_authentication', message: 'נדרשת כניסה מחדש' };
-
-  return null;
-}
+import { AssignmentEditError, AssignmentManager } from '../scheduler/assigmentManager.ts';
 
 // Schedule router
 const router = Router();
 
-// Edit schedule function
+// Edit the schedule
 const editSchedule = async (
-  res: Response,
-  authenticationId: string,
-  detail: Record<string, string>,
+  res: Response, authenticationId: string, detail: Record<string, string>,
   edit: () => Promise<void>,
 ): Promise<void> => {
   let schedule: ScheduleData | null = null;
@@ -71,7 +54,7 @@ const editSchedule = async (
 }
 
 // Get schedule
-router.get('/', async (_req, res) => {
+router.get('/', async (_req: Request, res: Response) => {
   // Get redis cached schedule
   const cached = await readCachedSchedule();
 
@@ -94,23 +77,16 @@ router.get('/', async (_req, res) => {
 });
 
 // Put schedule
-router.put('/', (_, res) => {
+router.put('/', (_req: Request, res: Response) => {
   // TODO: write the schedule
 
   res.status(204).send();
 });
 
 // Create schedule using the scheduler algorithm
-router.post('/', async (req, res) => {
-  const uId = req.get('uId')?.trim() ?? '';
-  const authenticationId = req.get('authenticationId')?.trim() ?? '';
-
-  // Check if the user is a admin
-  const admin = await isAdmin(uId, authenticationId);
-  if (admin) {
-    sendError(res, admin.status, admin.code, admin.message);
-    return;
-  }
+router.post('/', async (req: Request, res: Response) => {
+  const authenticationId = await adminAuthentication(req, res);
+  if (!authenticationId) return;
 
   // Create the schedule by locking
   let assignmentCount = 0;
@@ -139,21 +115,14 @@ router.post('/', async (req, res) => {
 });
 
 // Delete schedule
-router.delete('/', async (req, res) => {
-  const uId = req.get('uId')?.trim() ?? '';
-  const authenticationId = req.get('authenticationId')?.trim() ?? '';
-
-  // Check if the user is a admin
-  const admin = await isAdmin(uId, authenticationId);
-  if (admin) {
-    sendError(res, admin.status, admin.code, admin.message);
-    return;
-  }
+router.delete('/', async (req: Request, res: Response) => {
+  const authenticationId = await adminAuthentication(req, res);
+  if (!authenticationId) return;
 
   // Delete the schedule by locking
   const locked = await withScheduleLock(async () => {
     // Delete all assignments
-    const removed = await Assignment.deleteMany({});
+    const removed = await AssignmentSchema.deleteMany({});
 
     // Clear published schedule
     await clearPublishedSchedule();
@@ -178,16 +147,9 @@ router.delete('/', async (req, res) => {
 });
 
 // Insert assignment
-router.post('/assignments', async (req, res) => {
-  const uId = req.get('uId')?.trim() ?? '';
-  const authenticationId = req.get('authenticationId')?.trim() ?? '';
-
-  // Check if the user is a admin
-  const admin = await isAdmin(uId, authenticationId);
-  if (admin) {
-    sendError(res, admin.status, admin.code, admin.message);
-    return;
-  }
+router.post('/assignments', async (req: Request, res: Response) => {
+  const authenticationId = await adminAuthentication(req, res);
+  if (!authenticationId) return;
 
   // Get the assignment details
   const jobId = typeof req.body?.jobId === 'string' ? req.body.jobId.trim() : '';
@@ -201,17 +163,15 @@ router.post('/assignments', async (req, res) => {
   }
 
   // Edit the schedule
-  await editSchedule(res, authenticationId, { op: 'insert', jobId, day, memberId }, () => insertAssignment({ jobId, day, memberId }));
+  await editSchedule(res, authenticationId, { op: 'insert', jobId, day, memberId }, () => AssignmentManager.insert({ jobId, day, memberId }));
 });
 
-router.patch('/assignments/:id', async (req, res) => {
-  const uId = req.get('uId')?.trim() ?? '';
-  const authenticationId = req.get('authenticationId')?.trim() ?? '';
-  const admin = await isAdmin(uId, authenticationId);
-  if (admin) {
-    sendError(res, admin.status, admin.code, admin.message);
-    return;
-  }
+// Change assignment
+router.patch('/assignments/:id', async (req: Request, res: Response) => {
+  const authenticationId = await adminAuthentication(req, res);
+  if (!authenticationId) return;
+
+  // Get the assignment details
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const id = typeof rawId === 'string' ? rawId.trim() : '';
   const memberId = typeof req.body?.memberId === 'string' ? req.body.memberId.trim() : '';
@@ -219,24 +179,26 @@ router.patch('/assignments/:id', async (req, res) => {
     sendError(res, 400, 'invalid_assignment', 'השיבוץ שנשלח אינו תקין');
     return;
   }
-  await editSchedule(res, authenticationId, { op: 'change', id, memberId }, () => changeAssignment(id, memberId));
+
+  // Edit the schedule
+  await editSchedule(res, authenticationId, { op: 'change', id, memberId }, () => AssignmentManager.change(id, memberId));
 });
 
-router.delete('/assignments/:id', async (req, res) => {
-  const uId = req.get('uId')?.trim() ?? '';
-  const authenticationId = req.get('authenticationId')?.trim() ?? '';
-  const admin = await isAdmin(uId, authenticationId);
-  if (admin) {
-    sendError(res, admin.status, admin.code, admin.message);
-    return;
-  }
+// Delete assignment
+router.delete('/assignments/:id', async (req: Request, res: Response) => {
+  const authenticationId = await adminAuthentication(req, res);
+  if (!authenticationId) return;
+
+  // Get the assignment details
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const id = typeof rawId === 'string' ? rawId.trim() : '';
   if (!id) {
     sendError(res, 400, 'invalid_assignment', 'השיבוץ שנשלח אינו תקין');
     return;
   }
-  await editSchedule(res, authenticationId, { op: 'delete', id }, () => removeAssignment(id));
+
+  // Edit the schedule
+  await editSchedule(res, authenticationId, { op: 'delete', id }, () => AssignmentManager.remove(id));
 });
 
 export default router;

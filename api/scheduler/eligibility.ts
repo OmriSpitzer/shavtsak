@@ -1,13 +1,7 @@
 import type { DayStatus } from '../../shared/systemTypes.tsx';
 import { clockMinutes, type Opening } from './opening.ts';
 import type { Member } from './member.ts';
-
-export type ScheduleWindow = {
-  homeMaxWorkTime: string
-  miluimMinWorkTime: string
-  startDate: string
-  endDate: string
-};
+import type { ScheduleWindow } from './types.ts';
 
 export class Eligibility {
   constructor(
