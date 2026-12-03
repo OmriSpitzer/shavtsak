@@ -41,6 +41,7 @@ export type SchedulerJob = {
   minRank: string
   maxRank: string
   qualifications: string[]
+  requireBreak: boolean
 };
 
 export type SchedulerAssignment = {
@@ -77,6 +78,7 @@ export type StoredJob = {
   minRank: string
   maxRank: string
   qualifications?: string[]
+  requireBreak?: boolean
 };
 
 export type StoredUser = {

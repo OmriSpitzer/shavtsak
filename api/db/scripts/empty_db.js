@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import mongoose from 'mongoose';
-import { config } from '../../config.js';
+import CONFIG from '../../config.js';
 
 export async function emptyDatabase() {
   const database = mongoose.connection.db;
@@ -21,8 +21,8 @@ function isDirectRun() {
 }
 
 if (isDirectRun()) {
-  if (!config.mongodbUri) throw new Error('MONGODB_URI is not set');
-  await mongoose.connect(config.mongodbUri, { serverSelectionTimeoutMS: 8000 });
+  if (!CONFIG.mongodbUri) throw new Error('MONGODB_URI is not set');
+  await mongoose.connect(CONFIG.mongodbUri, { serverSelectionTimeoutMS: 8000 });
   try {
     await emptyDatabase();
   } finally {

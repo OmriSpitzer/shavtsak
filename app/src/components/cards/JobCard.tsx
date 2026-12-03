@@ -44,6 +44,7 @@ export function JobCard({
           <p className="m-0">ימים {days}</p>
           <p className="m-0">{job.minRank}–{job.maxRank}</p>
           <p className="m-0">{job.qualifications.length > 0 ? job.qualifications.join(', ') : 'ללא הכשרות'}</p>
+          <p className="m-0">{job.requireBreak ? 'דורש הפסקה' : 'ללא הפסקה'}</p>
         </div>
       )}
       </div>

@@ -2,16 +2,15 @@ import { Router } from 'express';
 import type { UserData } from '../../shared/systemTypes.tsx';
 import { User } from '../db/users.ts';
 import { sendError } from '../globals.ts';
-import { createHash } from 'node:crypto';
-import { rmSync } from 'node:fs';
+import { openSession } from '../redis/session.ts';
 
 // User router
 const router = Router();
 
 // Login a registered user
-router.get('/login/:id', async (req, res) => {
-  // Validate the request parameters
-  const id = req.params?.id && req.params?.id.trim();
+router.post('/login', async (req, res) => {
+  const rawId = req.body?.id;
+  const id = typeof rawId === 'string' ? rawId.trim() : '';
   if (!id) {
     sendError(res, 400, 'missing_id', 'מספר זהות או מספר אישי לא תקין');
     return;
@@ -24,10 +23,12 @@ router.get('/login/:id', async (req, res) => {
     return;
   }
 
-  // Create the authentication id
-  const authId = createHash('sha256')
-    .update(`${userResult.u_id}-${userResult.m_id}`, 'utf8')
-    .digest('hex');
+  const session = await openSession({
+    name: userResult.name,
+    type: userResult.type,
+    uId: userResult.u_id,
+    mId: userResult.m_id,
+  });
 
   // Create the user data
   const user: UserData = {
@@ -35,12 +36,9 @@ router.get('/login/:id', async (req, res) => {
     type: userResult.type,
     uId: userResult.u_id,
     mId: userResult.m_id,
-    authenticationId: authId,
+    authenticationId: session.currentAuthenticationId,
   };
 
-  // TODO: add session in redis
-
-  // Send the user data
   res.json(user);
 });
 

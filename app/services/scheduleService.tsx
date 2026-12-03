@@ -26,8 +26,8 @@ export async function updateSchedule(data: ScheduleData): Promise<void> {
 }
 
 // Run the schedule algorithm
-export function runSchedule(user: UserData): Promise<{ assignments: number }> {
-  return request<{ assignments: number }>('/schedule', {
+export function runSchedule(user: UserData): Promise<{ assignmentCount: number }> {
+  return request<{ assignmentCount: number }>('/schedule', {
     method: 'POST',
     headers: authHeaders(user),
   })

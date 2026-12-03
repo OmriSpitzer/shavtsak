@@ -14,6 +14,7 @@ export type JobDocument = {
   minRank: Rank
   maxRank: Rank
   qualifications: string[]
+  requireBreak: boolean
 };
 
 // Job class
@@ -29,6 +30,7 @@ export class Job {
   readonly minRank: Rank;
   readonly maxRank: Rank;
   readonly qualifications: string[];
+  readonly requireBreak: boolean;
 
   constructor(body: unknown) {
     if (!body || typeof body !== 'object') throw new TypeError('job is invalid');
@@ -44,6 +46,7 @@ export class Job {
       minRank?: unknown
       maxRank?: unknown
       qualifications?: unknown
+      requireBreak?: unknown
     };
     if (typeof data.name !== 'string' || data.name.trim() === '') throw new TypeError('job is invalid');
     if (!this.isDate(data.startDate) || !this.isDate(data.endDate) || data.endDate < data.startDate) throw new TypeError('job is invalid');
@@ -57,6 +60,7 @@ export class Job {
     if (!this.isRank(data.minRank) || !this.isRank(data.maxRank)) throw new TypeError('job is invalid');
     if (RANKS.indexOf(data.minRank) > RANKS.indexOf(data.maxRank)) throw new TypeError('job is invalid');
     if (!Array.isArray(data.qualifications) || data.qualifications.some((item) => typeof item !== 'string')) throw new TypeError('job is invalid');
+    if (data.requireBreak !== undefined && typeof data.requireBreak !== 'boolean') throw new TypeError('job is invalid');
     this.id = data._id == null ? '' : String(data._id);
     this.name = data.name.trim();
     this.startDate = data.startDate;
@@ -68,6 +72,7 @@ export class Job {
     this.minRank = data.minRank;
     this.maxRank = data.maxRank;
     this.qualifications = [...new Set(data.qualifications.map((item) => item.trim()).filter((item) => item !== ''))];
+    this.requireBreak = data.requireBreak ?? true;
   }
 
   toDocument(): JobDocument {
@@ -82,6 +87,7 @@ export class Job {
       minRank: this.minRank,
       maxRank: this.maxRank,
       qualifications: this.qualifications,
+      requireBreak: this.requireBreak,
     };
   }
 
@@ -99,6 +105,7 @@ export class Job {
       minRank: this.minRank,
       maxRank: this.maxRank,
       qualifications: this.qualifications,
+      requireBreak: this.requireBreak,
     };
   }
 
@@ -148,6 +155,7 @@ const jobs = new Schema<JobDocument>({
   minRank: { type: String, required: true, enum: [...RANKS] },
   maxRank: { type: String, required: true, enum: [...RANKS] },
   qualifications: { type: [String], default: [] },
+  requireBreak: { type: Boolean, default: true },
 }, { collection: 'jobs' });
 
 export const JobSchema = model<JobDocument>('JobSchema', jobs);

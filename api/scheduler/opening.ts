@@ -3,15 +3,6 @@ import type { TimeRange } from './types.ts';
 
 const DAY_HOUR = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
-export function clockMinutes(hour: string): number | null {
-  const match = /^(\d{2}):(\d{2})$/.exec(hour);
-  if (!match) return null;
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  if (hours > 23 || minutes > 59) return null;
-  return hours * 60 + minutes;
-}
-
 function stamp(day: string, hour: string): number | null {
   const match = DAY_HOUR.exec(`${day}T${hour}`);
   if (!match) return null;
@@ -38,6 +29,7 @@ export class Opening {
     readonly minRank: string,
     readonly maxRank: string,
     readonly qualifications: readonly string[],
+    readonly requireBreak: boolean,
   ) {}
 
   range(): TimeRange | null {

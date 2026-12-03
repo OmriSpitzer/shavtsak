@@ -40,6 +40,17 @@ export class Member {
     return this.spans.some((span) => span.start < range.end && range.start < span.end);
   }
 
+  // Nearest stored shift before and after a time range
+  nearestShift(range: TimeRange): { previousEnd: number | null, nextStart: number | null } {
+    let previousEnd: number | null = null;
+    let nextStart: number | null = null;
+    for (const span of this.spans) {
+      if (span.end <= range.start && (previousEnd === null || span.end > previousEnd)) previousEnd = span.end;
+      if (span.start >= range.end && (nextStart === null || span.start < nextStart)) nextStart = span.start;
+    }
+    return { previousEnd, nextStart };
+  }
+
   // Credit a finished assignment
   credit(range: TimeRange | null): void {
     this.count += 1;

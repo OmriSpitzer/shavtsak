@@ -27,7 +27,7 @@ export class Scheduler {
     const created: ScheduledAssignment[] = [];
     for (const opening of openings) {
       // Get the eligible members
-      const eligible = members.filter((member) => eligibility.allows(member, opening));
+      const eligible = members.filter((member) => eligibility.isAllowed(member, opening));
 
       // Choose the member
       const chosen = fairness.choose(members, eligible);
@@ -92,6 +92,63 @@ export class Scheduler {
     return members;
   }
 
+  // Get sorted array of openings
+  private static openSlots(
+    jobs: readonly SchedulerJob[],
+    window: ScheduleWindow | null,
+    doneAssignments: readonly SchedulerAssignment[],
+  ): Opening[] {
+    // Set of keys for filled slots
+    const filled = new Set(doneAssignments.map((assignment) => Scheduler.slotKey(assignment.jobId, assignment.day, assignment.slot)));
+
+    let openings: Opening[] = [];
+    for (const job of jobs) {
+      const numOfRequiredMembers = Math.max(0, Math.floor(job.requiredMembers));
+
+      // Iterate over the days
+      const days = [...new Set(job.days)].sort();
+      for (const day of days) {
+        // Check if the day is within the window
+        if (window && (day < window.startDate || day > window.endDate)) continue;
+
+        // Iterate over the slots
+        for (let slot = 0; slot < numOfRequiredMembers; slot += 1) {
+          // Check if the slot is filled
+          if (filled.has(Scheduler.slotKey(job.id, day, slot))) continue;
+
+          // Create the opening
+          openings.push(new Opening(
+            job.id,
+            job.name,
+            day,
+            slot,
+            job.startHour,
+            job.endHour,
+            job.minRank,
+            job.maxRank,
+            job.qualifications,
+            job.requireBreak,
+          ));
+        }
+      }
+    }
+
+    // Sort the openings
+    Scheduler.sortOpenings(openings);
+    return openings;
+  }
+
+  // Sort the openings
+  private static sortOpenings(openings: Opening[]): void {
+    openings.sort((left, right) => {
+      if (left.day !== right.day) return left.day < right.day ? -1 : 1;
+      if (left.startHour !== right.startHour) return left.startHour < right.startHour ? -1 : 1;
+      const name = left.jobName.localeCompare(right.jobName, HEBREW_COLLATION);
+      if (name !== 0) return name;
+      return left.slot - right.slot;
+    });
+  }
+
   // Credit the done assignments
   private static creditDone(
     members: readonly Member[], jobs: readonly SchedulerJob[],
@@ -111,7 +168,7 @@ export class Scheduler {
       // Get the range
       const range = new Opening(
         job.id, job.name, assignment.day, assignment.slot, job.startHour,
-        job.endHour, job.minRank, job.maxRank, job.qualifications
+        job.endHour, job.minRank, job.maxRank, job.qualifications, job.requireBreak
       ).range()
 
       // Credit the member
@@ -119,6 +176,7 @@ export class Scheduler {
     }
   }
 
+  // Key creator for a slot
   private static slotKey(jobId: string, day: string, slot: number): string {
     return `${jobId}|${day}|${slot}`;
   }
@@ -131,43 +189,6 @@ export class Scheduler {
       }
     }
     return [...days].sort();
-  }
-
-  private static openSlots(
-    jobs: readonly SchedulerJob[],
-    window: ScheduleWindow | null,
-    doneAssignments: readonly SchedulerAssignment[],
-  ): Opening[] {
-    const filled = new Set(doneAssignments.map((assignment) => Scheduler.slotKey(assignment.jobId, assignment.day, assignment.slot)));
-    const openings: Opening[] = [];
-    for (const job of jobs) {
-      const places = Math.max(0, Math.floor(job.requiredMembers));
-      for (const day of [...new Set(job.days)].sort()) {
-        if (window && (day < window.startDate || day > window.endDate)) continue;
-        for (let slot = 0; slot < places; slot += 1) {
-          if (filled.has(Scheduler.slotKey(job.id, day, slot))) continue;
-          openings.push(new Opening(
-            job.id,
-            job.name,
-            day,
-            slot,
-            job.startHour,
-            job.endHour,
-            job.minRank,
-            job.maxRank,
-            job.qualifications,
-          ));
-        }
-      }
-    }
-    openings.sort((left, right) => {
-      if (left.day !== right.day) return left.day < right.day ? -1 : 1;
-      if (left.startHour !== right.startHour) return left.startHour < right.startHour ? -1 : 1;
-      const name = left.jobName.localeCompare(right.jobName, HEBREW_COLLATION);
-      if (name !== 0) return name;
-      return left.slot - right.slot;
-    });
-    return openings;
   }
 }
 

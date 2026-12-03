@@ -1,4 +1,4 @@
-import { type DayCounts, type ManagedUser, type UserData, type UserImportResult, type UserUpdate } from '@shared/systemTypes.tsx'
+import { type UserData, type UserType } from '@shared/systemTypes.tsx'
 import { request } from './api.ts'
 
 function authHeaders(user: UserData): HeadersInit {
@@ -8,27 +8,15 @@ function authHeaders(user: UserData): HeadersInit {
   }
 }
 
-export function myDayCounts(user: UserData): Promise<DayCounts> {
-  return request<DayCounts>('/users/me', { headers: authHeaders(user) })
+export function listUsers(user: UserData): Promise<UserData[]> {
+  return request<UserData[]>('/users', { headers: authHeaders(user) })
 }
 
-export function listUsers(user: UserData): Promise<ManagedUser[]> {
-  return request<ManagedUser[]>('/users', { headers: authHeaders(user) })
-}
-
-export function updateUser(user: UserData, uId: string, update: UserUpdate): Promise<void> {
+export function updateUser(user: UserData, uId: string, update: { name: string, type: UserType }): Promise<void> {
   return request<void>(`/users/${encodeURIComponent(uId)}`, {
     method: 'PUT',
     headers: authHeaders(user),
     body: JSON.stringify(update),
-  })
-}
-
-export function importUsers(user: UserData, rows: unknown[][]): Promise<UserImportResult> {
-  return request<UserImportResult>('/users/import', {
-    method: 'POST',
-    headers: authHeaders(user),
-    body: JSON.stringify({ rows }),
   })
 }
 
@@ -40,13 +28,13 @@ export function deleteUser(user: UserData, uId: string): Promise<void> {
 }
 
 // Logout the user
-export function logoutUser(uId: string, mId: string) {
-  void request<void>('/users/logout', {
-    method: 'POST',
-    body: JSON.stringify({ uId, mId }),
+export function logoutUser(authenticationId: string) {
+  const authId = authenticationId.trim()
+  if (!authId) return
+  void request<void>(`/users/logout/${encodeURIComponent(authId)}`, {
+    method: 'DELETE',
   }).catch(() => {})
 }
-
 
 // Login the user
 export const loginUser = async (id: string): Promise<UserData | null> => {

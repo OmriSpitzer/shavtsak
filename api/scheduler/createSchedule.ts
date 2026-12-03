@@ -78,6 +78,7 @@ async function loadInput(): Promise<SchedulerInput> {
       minRank: job.minRank,
       maxRank: job.maxRank,
       qualifications: job.qualifications,
+      requireBreak: job.requireBreak !== false,
     })),
     ranks: ranks.map((rank) => ({
       name: rank.name,

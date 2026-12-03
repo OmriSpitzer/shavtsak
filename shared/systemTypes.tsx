@@ -193,6 +193,7 @@ export type JobRecord = {
     minRank: Rank
     maxRank: Rank
     qualifications: string[]
+    requireBreak: boolean
 }
 
 // Schedule window the algorithm uses. Work times are clock times, not dates.

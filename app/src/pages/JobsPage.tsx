@@ -82,6 +82,7 @@ export function JobsPage() {
   const [minRank, setMinRank] = useState<Rank>('חייל')
   const [maxRank, setMaxRank] = useState<Rank>('מ״פ')
   const [qualifications, setQualifications] = useState<string[]>([])
+  const [requireBreak, setRequireBreak] = useState(true)
 
   const load = useCallback(async () => {
     if (!user || (user.type !== 2 && user.type !== 3)) return
@@ -110,6 +111,7 @@ export function JobsPage() {
     setMinRank('חייל')
     setMaxRank('מ״פ')
     setQualifications([])
+    setRequireBreak(true)
     setFormError(null)
   }
 
@@ -130,6 +132,7 @@ export function JobsPage() {
     setMinRank(job.minRank)
     setMaxRank(job.maxRank)
     setQualifications([...job.qualifications])
+    setRequireBreak(job.requireBreak)
     setFormError(null)
     setRemoving(null)
     setEditing(job)
@@ -188,6 +191,7 @@ export function JobsPage() {
       minRank,
       maxRank,
       qualifications: catalog.map((item) => item.name).filter((item) => qualifications.includes(item)),
+      requireBreak,
     }
     setPending(true)
     setFormError(null)
@@ -331,6 +335,16 @@ export function JobsPage() {
               </div>
             )}
           </fieldset>
+          <label className="flex items-center gap-3 text-sm font-medium text-emerald-900">
+            <input
+              type="checkbox"
+              className="size-5 accent-emerald-600"
+              checked={requireBreak}
+              disabled={pending}
+              onChange={(event) => setRequireBreak(event.target.checked)}
+            />
+            דורש הפסקה
+          </label>
           {formError && <p className="m-0 text-xs font-medium text-red-700">{formError}</p>}
           <Button type="submit" disabled={pending}>
             {pending ? 'שומר...' : 'שמירה'}

@@ -147,6 +147,7 @@ export class AssignmentManager {
       job.minRank,
       job.maxRank,
       job.qualifications ?? [],
+      job.requireBreak !== false,
     );
   }
 
@@ -163,7 +164,7 @@ export class AssignmentManager {
   private static assertEligible(member: Member, opening: Opening, context: EditContext): DayStatus {
     const eligibility = new Eligibility(context.rankIds, context.window, context.periodDays);
     const dayStatus = member.days[opening.day];
-    if (!eligibility.allows(member, opening) || (dayStatus !== 'home' && dayStatus !== 'miluim')) {
+    if (!eligibility.isAllowed(member, opening) || (dayStatus !== 'home' && dayStatus !== 'miluim')) {
       throw new AssignmentEditError('המשתמש לא עומד בתנאי השיבוץ');
     }
     return dayStatus;

@@ -6,7 +6,7 @@ import { exportScheduleExcel } from '../../services/excelFuncs.tsx'
 import { listJobs } from '../../services/jobService.tsx'
 import { changeAssignment, createAssignment, deleteAssignment, deleteSchedule, getSchedule, runSchedule } from '../../services/scheduleService.tsx'
 import { listUsers } from '../../services/userService.tsx'
-import { scheduledDays, type JobRecord, type ManagedUser, type ScheduleOpening, type ScheduleSlot } from '@shared/systemTypes.tsx'
+import { scheduledDays, type JobRecord, type ScheduleOpening, type ScheduleSlot, type UserData } from '@shared/systemTypes.tsx'
 import { PopupComponent } from '../components/PopupComponent.tsx'
 import { SectionMain } from '../components/SectionMain.tsx'
 import { useUser } from '../contexts/userContext.tsx'
@@ -97,7 +97,7 @@ export function AssignmentsPage() {
   const { user } = useUser()
   const [slots, setSlots] = useState<ScheduleSlot[] | null>(null)
   const [openings, setOpenings] = useState<ScheduleOpening[]>([])
-  const [people, setPeople] = useState<ManagedUser[]>([])
+  const [people, setPeople] = useState<UserData[]>([])
   const [jobs, setJobs] = useState<JobRecord[]>([])
   const [monthOffset, setMonthOffset] = useState(0)
   const [selectedDay, setSelectedDay] = useState(() => dateKey(startOfToday()))
@@ -239,8 +239,8 @@ export function AssignmentsPage() {
       if (firstDay) showMonthOf(firstDay)
       setRunStep(0)
       setNotice({
-        text: result.assignments > 0
-          ? `נוצרו ${result.assignments} שיבוצים`
+        text: result.assignmentCount > 0
+          ? `נוצרו ${result.assignmentCount} שיבוצים`
           : 'אין משתמשים עם דרגה וימים לשיבוץ',
         tone: 'ok',
       })
@@ -272,14 +272,8 @@ export function AssignmentsPage() {
     setExportPhase('downloading')
     exportTimer.current = window.setTimeout(() => {
       exportTimer.current = null
-      void listUsers(user).then((people) => {
-        const ranks = new Map(people.map((person) => [person.uId, person.rank ?? '']))
-        exportScheduleExcel(slots, ranks)
-        setExportPhase('done')
-      }).catch(() => {
-        exportLock.current = false
-        setExportPhase('idle')
-      })
+      exportScheduleExcel(slots, new Map())
+      setExportPhase('done')
     }, 600)
   }
 

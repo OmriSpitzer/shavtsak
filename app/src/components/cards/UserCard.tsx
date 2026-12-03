@@ -1,15 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
-  RANKS,
   canManageUser,
-  type ManagedUser,
-  type Rank,
   type UserData,
   type UserType,
 } from '@shared/systemTypes.tsx'
 import { Button } from '../ButtonComponent.tsx'
 import { deleteUser, updateUser } from '../../../services/userService.tsx'
-import { AssignmentCard } from './AssignmentCard.tsx'
 
 const TYPE_LABEL: Record<UserType, string> = {
   1: 'סוג 1',
@@ -26,7 +22,7 @@ export function UserCard({
   onDeleted,
 }: {
   actor: UserData
-  person: ManagedUser
+  person: UserData
   onChanged: () => Promise<void>
   onDeleted: () => Promise<void>
 }) {
@@ -37,14 +33,10 @@ export function UserCard({
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [name, setName] = useState(person.name)
-  const [rank, setRank] = useState<Rank | ''>(person.rank ?? '')
-  const [qualifications, setQualifications] = useState(person.qualifications.join(', '))
   const [type, setType] = useState<UserType>(person.type)
 
   useEffect(() => {
     setName(person.name)
-    setRank(person.rank ?? '')
-    setQualifications(person.qualifications.join(', '))
     setType(person.type)
   }, [person])
 
@@ -60,8 +52,6 @@ export function UserCard({
       await updateUser(actor, person.uId, {
         name: name.trim(),
         type,
-        rank: rank === '' ? null : rank,
-        qualifications: qualifications.split(',').map((item) => item.trim()).filter((item) => item !== ''),
       })
       setEditing(false)
       await onChanged()
@@ -94,7 +84,6 @@ export function UserCard({
       >
         <p className="font-semibold text-emerald-950">{person.name}</p>
         <p className="flex items-center gap-x-2 whitespace-nowrap text-sm text-emerald-800">
-          <span>{person.rank ?? 'ללא דרגה'}</span>
           <span>ת.ז <span dir="ltr">{person.uId}</span></span>
           <span>מ.א. <span dir="ltr">{person.mId}</span></span>
         </p>
@@ -103,24 +92,6 @@ export function UserCard({
       {open && (
         <div className="flex flex-col gap-3 border-t border-emerald-100 px-4 py-4">
           <p className="text-sm text-emerald-800">{TYPE_LABEL[person.type]}</p>
-          <p className="text-sm text-emerald-900">
-            {person.qualifications.length > 0 ? person.qualifications.join(', ') : 'ללא הכשרות'}
-          </p>
-
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium text-emerald-950">שיבוצים</p>
-            {person.assignments.length === 0 ? (
-              <p className="text-sm text-emerald-800">אין שיבוצים</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {person.assignments.map((assignment) => (
-                  <li key={`${assignment.jobName}-${assignment.day}-${assignment.startHour}`}>
-                    <AssignmentCard assignment={assignment} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
 
           {allowed && !editing && !confirming && (
             <div className="flex gap-2">
@@ -151,23 +122,6 @@ export function UserCard({
               <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
                 שם
                 <input className={fieldClass} value={name} onChange={(event) => setName(event.target.value)} disabled={pending} />
-              </label>
-              <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
-                דרגה
-                <select className={fieldClass} value={rank} onChange={(event) => setRank(event.target.value as Rank | '')} disabled={pending}>
-                  <option value="">ללא</option>
-                  {RANKS.map((item) => <option key={item} value={item}>{item}</option>)}
-                </select>
-              </label>
-              <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
-                הכשרות
-                <input
-                  className={fieldClass}
-                  value={qualifications}
-                  onChange={(event) => setQualifications(event.target.value)}
-                  placeholder="שמירה, נהג"
-                  disabled={pending}
-                />
               </label>
               {actor.type === 3 && (
                 <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
