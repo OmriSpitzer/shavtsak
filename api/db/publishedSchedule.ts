@@ -1,6 +1,6 @@
 import { scheduledDays, type ScheduleData, type ScheduleOpening, type ScheduleSlot } from '../../shared/systemTypes.tsx';
-import { Assignment, assignmentIsDone } from './assignments.ts';
-import { Job } from './jobs.ts';
+import { Assignment, AssignmentSchema, assignmentIsDone } from './assignments.ts';
+import { JobSchema } from './jobs.ts';
 import { User } from './users.ts';
 
 export function applyAssignmentDone(schedule: ScheduleData, now = new Date()): ScheduleData {
@@ -15,19 +15,14 @@ export function applyAssignmentDone(schedule: ScheduleData, now = new Date()): S
 
 export async function syncAssignmentDone(now = new Date()): Promise<void> {
   const [assignments, jobs] = await Promise.all([
-    Assignment.find().lean(),
-    Job.find().lean(),
+    AssignmentSchema.find().lean(),
+    JobSchema.find().lean(),
   ]);
   const writes = assignments.flatMap((assignment) => {
-    const job = jobs.find((item) => String(item._id) === assignment.jobId);
-    const done = assignmentIsDone(
-      assignment.memberId,
-      assignment.day,
-      job?.startHour ?? '',
-      job?.endHour ?? '',
-      now,
-    );
-    if (assignment.done === done) return [];
+    const record = new Assignment(assignment);
+    const job = jobs.find((item) => String(item._id) === record.jobId);
+    const done = record.isDone(job?.startHour ?? '', job?.endHour ?? '', now);
+    if (record.done === done) return [];
     return [{
       updateOne: {
         filter: { _id: assignment._id },
@@ -35,31 +30,32 @@ export async function syncAssignmentDone(now = new Date()): Promise<void> {
       },
     }];
   });
-  if (writes.length > 0) await Assignment.bulkWrite(writes);
+  if (writes.length > 0) await AssignmentSchema.bulkWrite(writes);
 }
 
 export async function loadPublishedSchedule(): Promise<ScheduleData> {
   await syncAssignmentDone();
   const [assignments, jobs, users] = await Promise.all([
-    Assignment.find().lean(),
-    Job.find().lean(),
+    AssignmentSchema.find().lean(),
+    JobSchema.find().lean(),
     User.find().lean(),
   ]);
 
   const slots = assignments.map((assignment) => {
-    const job = jobs.find((item) => String(item._id) === assignment.jobId);
-    const member = users.find((item) => item.u_id === assignment.memberId);
+    const record = new Assignment(assignment);
+    const job = jobs.find((item) => String(item._id) === record.jobId);
+    const member = users.find((item) => item.u_id === record.memberId);
     return {
-      id: String(assignment._id),
+      id: record.id || String(assignment._id),
       jobName: job?.name ?? '',
-      day: assignment.day,
+      day: record.day,
       startHour: job?.startHour ?? '',
       endHour: job?.endHour ?? '',
-      jobId: assignment.jobId,
-      memberId: assignment.memberId,
+      jobId: record.jobId,
+      memberId: record.memberId,
       memberName: member?.name ?? null,
-      weight: assignment.eligibilitySnapshot?.weight ?? 1,
-      done: assignment.done === true,
+      weight: record.eligibilitySnapshot.weight,
+      done: record.done,
     };
   });
 
@@ -75,7 +71,7 @@ export async function loadPublishedSchedule(): Promise<ScheduleData> {
 }
 
 export async function scheduleOpenings(slots: ScheduleSlot[]): Promise<ScheduleOpening[]> {
-  const jobs = await Job.find().lean();
+  const jobs = await JobSchema.find().lean();
   const openings: ScheduleOpening[] = [];
   for (const job of jobs) {
     const jobId = String(job._id);

@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import {
-  type DayCounts,
-  type ManagedUser,
   type ScheduleOpening,
   type ScheduleSlot,
+  type UserData,
 } from '@shared/systemTypes.tsx'
 import { getSchedule } from '../../services/scheduleService.tsx'
-import { listUsers, myDayCounts } from '../../services/userService.tsx'
+import { listUsers } from '../../services/userService.tsx'
 import { useUser } from '../contexts/userContext.tsx'
 
 function hebrewDate(day: string): string {
@@ -30,7 +29,7 @@ function belongsTo(slot: ScheduleSlot, uId: string, name: string): boolean {
   return slot.memberName === name
 }
 
-type PersonalNumbers = DayCounts & {
+type PersonalNumbers = {
   jobCount: number
   mean: number
 }
@@ -51,11 +50,9 @@ function Numbers({ numbers }: { numbers: PersonalNumbers }) {
   const items = [
     ['שיבוצים', numbers.jobCount],
     ['ממוצע', numbers.mean],
-    ['ימים ביחידה', numbers.unitDays],
-    ['ימים בבית', numbers.homeDays],
   ] as const
   return (
-    <div className="grid grid-cols-4 gap-1 text-center">
+    <div className="grid grid-cols-2 gap-1 text-center">
       {items.map(([label, value]) => (
         <div key={label}>
           <p className="m-0 text-lg font-semibold text-emerald-950">{formatNumber(value)}</p>
@@ -131,8 +128,7 @@ export function HomeOverview() {
   const { user } = useUser()
   const [slots, setSlots] = useState<ScheduleSlot[] | null>(null)
   const [openings, setOpenings] = useState<ScheduleOpening[]>([])
-  const [people, setPeople] = useState<ManagedUser[] | null>(null)
-  const [days, setDays] = useState<DayCounts>({ unitDays: 0, homeDays: 0 })
+  const [people, setPeople] = useState<UserData[] | null>(null)
   const [message, setMessage] = useState<string | null>(null)
 
   useEffect(() => {
@@ -155,11 +151,6 @@ export function HomeOverview() {
   useEffect(() => {
     if (!user) return
     let active = true
-    void myDayCounts(user).then((counts) => {
-      if (active) setDays(counts)
-    }).catch(() => {
-      if (active) setMessage('טעינת הימים נכשלה')
-    })
     if (user.type !== 2 && user.type !== 3) return () => { active = false }
     void listUsers(user).then((roster) => {
       if (active) setPeople(roster)
@@ -194,9 +185,8 @@ export function HomeOverview() {
     slots,
     cohort.length > 0 ? cohort : [{ uId: user.uId, name: user.name }],
   )
-  const numbers: PersonalNumbers = { ...stats, ...days }
+  const numbers: PersonalNumbers = stats
   const upcoming = upcomingRows(slots, openings)
-  const missingRank = (people ?? []).filter((person) => person.rank == null).length
   const openSeats = openings.reduce((sum, opening) => sum + opening.missing, 0)
   const manager = user.type === 2 || user.type === 3
 
@@ -243,14 +233,9 @@ export function HomeOverview() {
         )}
       </section>
 
-      {manager && (missingRank > 0 || openSeats > 0) && (
+      {manager && openSeats > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="m-0 text-sm font-medium text-emerald-800">לטיפול</h2>
-          {missingRank > 0 && (
-            <Link to="/users" className="rounded-2xl border border-emerald-100 px-3 py-3 text-sm font-medium text-emerald-950">
-              {missingRank} ללא דרגה
-            </Link>
-          )}
           {openSeats > 0 && (
             <Link to="/assignments" className="rounded-2xl border border-blue-200 bg-blue-50 px-3 py-3 text-sm font-medium text-blue-800">
               {openSeats} מקומות פנויים

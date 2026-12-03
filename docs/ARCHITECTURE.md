@@ -137,7 +137,7 @@ The assignment weight does not pull a member ahead of someone further below the 
 | `militaryRanks` | Hebrew name, English name, numeric `rank_id`. MongoDB assigns the id. Several ranks can share one `rank_id` |
 | `qualifications` | Hebrew name and English name. MongoDB assigns the id. Both names are unique |
 | `users` | Name, `u_id`, `m_id`, type, rank, qualifications, day status, home start and end dates |
-| `jobs` | Start date, end date, weekdays, required members, start hour, end hour, min rank, max rank, qualifications |
+| `jobs` | Start date, end date, weekdays, required members, start hour, end hour, min rank, max rank, qualifications, require break |
 | `transitionHours` | Schedule start and end dates, home maximum work time, miluim minimum work time |
 | `assignments` | Member, job, day, slot, eligibility snapshot (weight defaults to 1), done |
 | `actionLog` | Saves and requests, with the authentication id |

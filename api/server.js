@@ -1,9 +1,8 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
-import { config } from './config.js';
-import { connectDatabase } from './db/connect.ts';
+import CONFIG from './config.js';
+import { openConnection, shutdown } from './db/connect.ts';
 import { connectRedis } from './redis/connect.ts';
 import { startAuthenticationRotation } from './redis/session.ts';
 import { sendError } from './globals.ts';
@@ -11,29 +10,24 @@ import userRoutes from './routes/userRoutes.tsx';
 import scheduleRoutes from './routes/scheduleRoutes.tsx';
 import jobRoutes from './routes/jobRoutes.tsx';
 
+// Create the express app
 const app = express();
-const clientDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app/dist');
-const serveClient = process.env.NODE_ENV === 'production';
 
+// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Routes. The Vite dev server strips /api, so local requests arrive without it.
+// Routes
 app.use('/api/users', userRoutes);
 app.use('/api/schedule', scheduleRoutes);
 app.use('/api/jobs', jobRoutes);
-if (!serveClient) {
-  app.use('/users', userRoutes);
-  app.use('/schedule', scheduleRoutes);
-  app.use('/jobs', jobRoutes);
-}
-
 app.get('/health', (_req, res) => {
   res.json({ ok: true });
 });
 
-if (serveClient) {
-  app.use(express.static(clientDir));
+// Production mode
+if (CONFIG.isProduction) {
+  app.use(express.static(CONFIG.clientDir));
   app.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       next();
@@ -43,7 +37,7 @@ if (serveClient) {
       next();
       return;
     }
-    res.sendFile(path.join(clientDir, 'index.html'), (error) => {
+    res.sendFile(path.join(CONFIG.clientDir, 'index.html'), (error) => {
       if (error) next();
     });
   });
@@ -66,6 +60,31 @@ app.use((error, _req, res, next) => {
   sendError(res, 500, 'internal_error', 'אירעה שגיאה. נסו שוב');
 });
 
-await connectRedis(config.redisUrl);
+// Connect to Redis
+await connectRedis(CONFIG.redisUrl);
 startAuthenticationRotation();
-await connectDatabase(config.mongodbUri, app, config.port);
+
+let server;
+try {
+  // Check if MongoDB URI is set
+  if (!CONFIG.mongodbUri) throw new Error('MONGODB_URI is not set');
+
+  // Open MongoDB connection
+  await openConnection(CONFIG.mongodbUri);
+  console.log('Connected to MongoDB');
+  // Start the HTTP server
+  server = app.listen(CONFIG.port, () => {
+    console.log(`Server is running on port ${CONFIG.port}`);
+  });
+
+  // Catch shutdown signals
+  process.on('SIGINT', () => {
+    void shutdown(server);
+  });
+  process.on('SIGTERM', () => {
+    void shutdown(server);
+  });
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+}

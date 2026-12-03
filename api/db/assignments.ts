@@ -1,5 +1,5 @@
 import { Schema, model } from 'mongoose';
-import { RANKS, type DayStatus, type EligibilitySnapshot, type Rank } from '../../shared/systemTypes.tsx';
+import { RANKS, type Assignment as AssignmentData, type DayStatus, type EligibilitySnapshot, type Rank } from '../../shared/systemTypes.tsx';
 
 export type AssignmentDocument = {
   memberId: string
@@ -27,6 +27,98 @@ function clockOnDay(day: string, hour: string): Date | null {
   const value = new Date(year, month - 1, date, hours, minutes, 0, 0);
   if (value.getFullYear() !== year || value.getMonth() !== month - 1 || value.getDate() !== date) return null;
   return value;
+}
+
+export class Assignment {
+  readonly id: string;
+  readonly memberId: string;
+  readonly jobId: string;
+  readonly day: string;
+  readonly slot: number;
+  readonly eligibilitySnapshot: EligibilitySnapshot;
+  readonly done: boolean;
+
+  constructor(body: unknown) {
+    if (!body || typeof body !== 'object') throw new TypeError('assignment is invalid');
+    const data = body as {
+      _id?: unknown
+      memberId?: unknown
+      jobId?: unknown
+      day?: unknown
+      slot?: unknown
+      eligibilitySnapshot?: unknown
+      done?: unknown
+    };
+    if (typeof data.memberId !== 'string' || data.memberId.trim() === '') throw new TypeError('assignment is invalid');
+    if (typeof data.jobId !== 'string' || data.jobId.trim() === '') throw new TypeError('assignment is invalid');
+    if (!this.isDate(data.day)) throw new TypeError('assignment is invalid');
+    if (typeof data.slot !== 'number' || !Number.isInteger(data.slot) || data.slot < 0) throw new TypeError('assignment is invalid');
+    if (!this.isSnapshot(data.eligibilitySnapshot)) throw new TypeError('assignment is invalid');
+    if (typeof data.done !== 'boolean') throw new TypeError('assignment is invalid');
+    this.id = data._id == null ? '' : String(data._id);
+    this.memberId = data.memberId.trim();
+    this.jobId = data.jobId.trim();
+    this.day = data.day;
+    this.slot = data.slot;
+    this.eligibilitySnapshot = {
+      rank: data.eligibilitySnapshot.rank,
+      qualifications: [...new Set(data.eligibilitySnapshot.qualifications.map((item) => item.trim()).filter((item) => item !== ''))],
+      dayStatus: data.eligibilitySnapshot.dayStatus,
+      weight: data.eligibilitySnapshot.weight,
+    };
+    this.done = data.done;
+  }
+
+  toDocument(): AssignmentDocument {
+    return {
+      memberId: this.memberId,
+      jobId: this.jobId,
+      day: this.day,
+      slot: this.slot,
+      eligibilitySnapshot: this.eligibilitySnapshot,
+      done: this.done,
+    };
+  }
+
+  toJSON(id: unknown = this.id): AssignmentData & { id: string } {
+    return {
+      id: String(id),
+      memberId: this.memberId,
+      jobId: this.jobId,
+      day: this.day,
+      slot: this.slot,
+      eligibilitySnapshot: this.eligibilitySnapshot,
+      done: this.done,
+    };
+  }
+
+  toString(): string {
+    return `${this.day} ${this.memberId}`;
+  }
+
+  isDone(startHour: string, endHour: string, now = new Date()): boolean {
+    return assignmentIsDone(this.memberId, this.day, startHour, endHour, now);
+  }
+
+  private isRank(value: unknown): value is Rank {
+    return typeof value === 'string' && (RANKS as readonly string[]).includes(value);
+  }
+
+  private isDate(value: unknown): value is string {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  }
+
+  private isSnapshot(value: unknown): value is EligibilitySnapshot {
+    if (!value || typeof value !== 'object') return false;
+    const data = value as { rank?: unknown, qualifications?: unknown, dayStatus?: unknown, weight?: unknown };
+    if (!this.isRank(data.rank)) return false;
+    if (!Array.isArray(data.qualifications) || data.qualifications.some((item) => typeof item !== 'string')) return false;
+    if (data.dayStatus !== 'home' && data.dayStatus !== 'miluim') return false;
+    return typeof data.weight === 'number' && Number.isFinite(data.weight);
+  }
 }
 
 // Done when a user has the assignment and the time is at or after its end.
@@ -63,4 +155,4 @@ const assignments = new Schema<AssignmentDocument>({
 
 assignments.index({ jobId: 1, day: 1, slot: 1 }, { unique: true });
 
-export const Assignment = model<AssignmentDocument>('Assignment', assignments);
+export const AssignmentSchema = model<AssignmentDocument>('AssignmentSchema', assignments);

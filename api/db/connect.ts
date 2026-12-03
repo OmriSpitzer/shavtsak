@@ -1,65 +1,51 @@
 import mongoose from 'mongoose';
 import './militaryRanks.ts';
 import './qualifications.ts';
-import type { Express } from 'express';
-import type { Server } from 'node:http';
 import { disconnectRedis } from '../redis/connect.ts';
 import { stopAuthenticationRotation } from '../redis/session.ts';
+import type { Server } from 'node:http';
 
+// MongoDB connection options
 const options = {
   serverSelectionTimeoutMS: 5000,
   maxPoolSize: 10,
 } as const;
 
-let connecting: Promise<typeof mongoose> | null = null;
-let server: Server | undefined;
+// 
+let mongooseConnection: Promise<typeof mongoose> | null = null;
 
-function openConnection(uri: string): Promise<typeof mongoose> {
+// Open MongoDB connection
+export const openConnection = (uri: string): Promise<typeof mongoose> => {
+  // Check if already connected
   if (mongoose.connection.readyState === 1) return Promise.resolve(mongoose);
-  if (!connecting) {
+
+  // If not connected, connect
+  if (!mongooseConnection) {
     mongoose.set('autoIndex', process.env.NODE_ENV !== 'production');
-    connecting = mongoose.connect(uri, options).catch((error: unknown) => {
-      connecting = null;
+    mongooseConnection = mongoose.connect(uri, options).catch((error: unknown) => {
+      mongooseConnection = null;
       throw error;
     });
   }
-  return connecting;
+
+  return mongooseConnection;
 }
 
-export function disconnectDatabase(): Promise<void> {
-  connecting = null;
-  return mongoose.disconnect();
-}
-
-async function shutdown() {
+// Shutdown the server
+export const shutdown = async (httpServer: Server | undefined) => {
+  // Stop authentication rotation
   stopAuthenticationRotation();
-  const httpServer = server;
-  if (httpServer) await new Promise((resolve) => httpServer.close(resolve));
-  await disconnectDatabase();
-  await disconnectRedis();
-  process.exit(0);
-}
 
-export async function connectDatabase(
-  uri: string | undefined,
-  app: Express,
-  port: number | string,
-): Promise<void> {
-  try {
-    if (!uri) throw new Error('MONGODB_URI is not set');
-    await openConnection(uri);
-    console.log('Connected to MongoDB');
-    server = app.listen(port, () => {
-      console.log(`Server is running on port ${port}`);
-    });
-    process.on('SIGINT', () => {
-      void shutdown();
-    });
-    process.on('SIGTERM', () => {
-      void shutdown();
-    });
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
-  }
+  // Close the HTTP server
+  if (httpServer) await new Promise((resolve) => httpServer.close(resolve));
+
+  // Disconnect from MongoDB and Redis
+  mongooseConnection = null;
+  mongoose.disconnect();
+
+  // Disconnect from Redis
+  await disconnectRedis();
+
+  // Exit the process
+  process.exit(0);
 }

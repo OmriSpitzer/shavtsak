@@ -193,6 +193,7 @@ export type JobRecord = {
     minRank: Rank
     maxRank: Rank
     qualifications: string[]
+    requireBreak: boolean
 }
 
 // Schedule window the algorithm uses. Work times are clock times, not dates.
@@ -304,4 +305,16 @@ export type EntryPayload = {
 export type EntryResponse = {
     authenticationId: string
     payload: EntryPayload
+}
+
+// Health state
+export type HealthState = 'ok' | 'error';
+
+// Health check response
+export type HealthResponse = {
+    api: HealthState
+    connections: {
+        mongodb: HealthState
+        redis: HealthState
+    }
 }

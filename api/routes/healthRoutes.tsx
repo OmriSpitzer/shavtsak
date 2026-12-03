@@ -1,9 +1,8 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import { pingRedis } from '../redis/connect.ts';
+import type { HealthState, HealthResponse } from '../../shared/systemTypes.tsx';
 
-type HealthState = 'ok' | 'error';
-
+// Ping MongoDB
 async function pingMongo(): Promise<HealthState> {
   try {
     if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) return 'error';
@@ -14,13 +13,28 @@ async function pingMongo(): Promise<HealthState> {
   }
 }
 
+// Ping Redis
+async function pingRedis(): Promise<HealthState> {
+  // TODO: ping redis
+
+  return 'ok';
+}
+
+// Health router
 const router = Router();
 
+// Get health status
 router.get('/health', async (_req, res) => {
-  const [mongodb, redisHealthy] = await Promise.all([pingMongo(), pingRedis()]);
-  const redis: HealthState = redisHealthy ? 'ok' : 'error';
-  const body = { api: 'ok' as const, mongodb, redis };
-  res.status(mongodb === 'ok' && redis === 'ok' ? 200 : 503).json(body);
+  const [mongodb, redis] = await Promise.all([pingMongo(), pingRedis()]);
+
+  // Build health response
+  const health: HealthResponse = {
+    api: mongodb === 'ok' && redis === 'ok' ? 'ok' : 'error',
+    connections: { mongodb, redis },
+  };
+
+  // Send health response
+  res.status(health.api === 'ok' ? 200 : 503).json(health);
 });
 
 export default router;

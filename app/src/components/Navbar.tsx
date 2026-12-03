@@ -9,7 +9,7 @@ const Navbar = () => {
   const logout = {
     ...logoutEntry,
     onClick: () => {
-      if (user) logoutUser(user.uId, user.mId)
+      if (user) logoutUser(user.authenticationId)
       setUser(null)
     },
   }
