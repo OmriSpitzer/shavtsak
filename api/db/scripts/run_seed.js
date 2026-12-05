@@ -4,23 +4,23 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import mongoose from 'mongoose';
 import CONFIG from '../../config.js';
 import {
-  ActionLog,
-  AssignmentSchema,
-  JobSchema,
-  MilitaryRank,
-  Qualification,
-  TransitionHours,
-  User,
+  Assignments,
+  Jobs,
+  MilitaryRanks,
+  Missions,
+  Qualifications,
+  Globals,
+  Users,
 } from '../index.ts';
 
 const models = {
-  militaryRanks: MilitaryRank,
-  qualifications: Qualification,
-  users: User,
-  jobs: JobSchema,
-  transitionHours: TransitionHours,
-  assignments: AssignmentSchema,
-  actionLog: ActionLog,
+  militaryRanks: MilitaryRanks,
+  qualifications: Qualifications,
+  users: Users,
+  jobs: Jobs,
+  missions: Missions,
+  globals: Globals,
+  assignments: Assignments,
 };
 
 const order = [
@@ -28,9 +28,9 @@ const order = [
   'qualifications',
   'users',
   'jobs',
-  'transitionHours',
+  'missions',
+  'globals',
   'assignments',
-  'actionLog',
 ];
 
 export async function insertSeeds() {

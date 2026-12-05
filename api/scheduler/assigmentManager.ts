@@ -1,8 +1,8 @@
 import { RANKS, scheduledDays, type DayStatus, type Rank } from '../../shared/systemTypes.tsx';
 import { Assignment, AssignmentSchema, assignmentIsDone } from '../db/assignments.ts';
-import { JobSchema } from '../db/jobs.ts';
+import { Missions } from '../db/missions.ts';
 import { MilitaryRank } from '../db/militaryRanks.ts';
-import { TransitionHours } from '../db/transitionHours.ts';
+import { TransitionHours } from '../db/globals.ts';
 import { User } from '../db/users.ts';
 import { rankLevels } from '../globals.ts';
 import { DEFAULT_ASSIGNMENT_WEIGHT } from './constants.tsx';
@@ -87,7 +87,7 @@ export class AssignmentManager {
   private static async loadContext(): Promise<EditContext> {
     const [users, jobs, ranks, windows, assignments] = await Promise.all([
       User.find().lean<StoredUser[]>(),
-      JobSchema.find().lean<StoredJob[]>(),
+      Missions.find().lean<StoredJob[]>(),
       MilitaryRank.find().lean<{ name: string, rank_id: number }[]>(),
       TransitionHours.find().limit(1).lean(),
       AssignmentSchema.find().lean<StoredAssignment[]>(),
@@ -125,13 +125,10 @@ export class AssignmentManager {
     if (rankId === undefined) return null;
     return new Member({
       uId: user.u_id,
-      mId: user.m_id,
       name: user.name,
-      type: user.type,
       rank: user.rank,
       qualifications: user.qualifications ?? [],
       days: AssignmentManager.readDays(user.days),
-      home: (user.home ?? []).map((stretch) => ({ start: AssignmentManager.dateKey(stretch.start), end: AssignmentManager.dateKey(stretch.end) })),
     }, rankId);
   }
 

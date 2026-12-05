@@ -21,4 +21,4 @@ const militaryRanks = new Schema<MilitaryRankDocument>({
   },
 }, { collection: 'militaryRanks' });
 
-export const MilitaryRank = model<MilitaryRankDocument>('MilitaryRank', militaryRanks);
+export const MilitaryRanks = model<MilitaryRankDocument>('MilitaryRanks', militaryRanks);

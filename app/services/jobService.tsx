@@ -1,40 +1,30 @@
-import { type JobRecord, type QualificationRecord, type UserData } from '@shared/systemTypes.tsx'
+import { type MissionRecord, type QualificationRecord } from '@shared/systemTypes.tsx'
 import { request } from './api.ts'
 
-function authHeaders(user: UserData): HeadersInit {
-  return {
-    uId: user.uId,
-    authenticationId: user.authenticationId,
-  }
+// List all missions. No sign-in is required.
+export const listJobs = (): Promise<MissionRecord[]> => {
+  return request<MissionRecord[]>('/missions')
 }
 
-export function listJobs(user: UserData): Promise<JobRecord[]> {
-  return request<JobRecord[]>('/jobs', { headers: authHeaders(user) })
+// List all qualifications. No sign-in is required.
+export const listQualifications = (): Promise<QualificationRecord[]> => {
+  return request<QualificationRecord[]>('/qualifications')
 }
 
-export function listQualifications(user: UserData): Promise<QualificationRecord[]> {
-  return request<QualificationRecord[]>('/jobs/qualifications', { headers: authHeaders(user) })
+// Create a new job
+export const createJob = async (job: Omit<MissionRecord, 'id'>): Promise<MissionRecord> => {
+  // TODO: Create a new job
+  return {} as MissionRecord
 }
 
-export function createJob(user: UserData, job: Omit<JobRecord, 'id'>): Promise<JobRecord> {
-  return request<JobRecord>('/jobs', {
-    method: 'POST',
-    headers: authHeaders(user),
-    body: JSON.stringify(job),
-  })
+// Update a job by id
+export const updateJob = async (id: string, job: Omit<MissionRecord, 'id'>): Promise<MissionRecord> => {
+  // TODO: Update a job by id
+  return {} as MissionRecord
 }
 
-export function updateJob(user: UserData, id: string, job: Omit<JobRecord, 'id'>): Promise<JobRecord> {
-  return request<JobRecord>(`/jobs/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    headers: authHeaders(user),
-    body: JSON.stringify(job),
-  })
-}
-
-export function deleteJob(user: UserData, id: string): Promise<void> {
-  return request<void>(`/jobs/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    headers: authHeaders(user),
-  })
+// Delete a job by id
+export const deleteJob = async (id: string): Promise<void> => {
+  // TODO: Delete a job by id
+  return
 }

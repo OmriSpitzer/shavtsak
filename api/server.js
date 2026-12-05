@@ -3,12 +3,11 @@ import express from 'express';
 import cors from 'cors';
 import CONFIG from './config.js';
 import { openConnection, shutdown } from './db/connect.ts';
-import { connectRedis } from './redis/connect.ts';
-import { startAuthenticationRotation } from './redis/session.ts';
 import { sendError } from './globals.ts';
 import userRoutes from './routes/userRoutes.tsx';
 import scheduleRoutes from './routes/scheduleRoutes.tsx';
-import jobRoutes from './routes/jobRoutes.tsx';
+import missionRoutes from './routes/missionRoutes.tsx';
+import qualificationRoutes from './routes/qualificationRoutes.tsx';
 
 // Create the express app
 const app = express();
@@ -20,10 +19,8 @@ app.use(express.json());
 // Routes
 app.use('/api/users', userRoutes);
 app.use('/api/schedule', scheduleRoutes);
-app.use('/api/jobs', jobRoutes);
-app.get('/health', (_req, res) => {
-  res.json({ ok: true });
-});
+app.use('/api/missions', missionRoutes);
+app.use('/api/qualifications', qualificationRoutes);
 
 // Production mode
 if (CONFIG.isProduction) {
@@ -33,7 +30,7 @@ if (CONFIG.isProduction) {
       next();
       return;
     }
-    if (req.path.startsWith('/api/') || req.path === '/health') {
+    if (req.path.startsWith('/api/')) {
       next();
       return;
     }
@@ -59,10 +56,6 @@ app.use((error, _req, res, next) => {
   console.error(error instanceof Error ? error.stack : error);
   sendError(res, 500, 'internal_error', 'אירעה שגיאה. נסו שוב');
 });
-
-// Connect to Redis
-await connectRedis(CONFIG.redisUrl);
-startAuthenticationRotation();
 
 let server;
 try {

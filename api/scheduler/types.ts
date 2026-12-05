@@ -1,4 +1,4 @@
-import type { DayStatus, EligibilitySnapshot, UserType } from '../../shared/systemTypes.tsx';
+import type { DayStatus, EligibilitySnapshot } from '../../shared/systemTypes.tsx';
 
 export type SchedulerInput = {
     users: SchedulerUser[]
@@ -22,13 +22,10 @@ export type ScheduleWindow = {
 
 export type SchedulerUser = {
   uId: string
-  mId: string
   name: string
-  type: UserType
   rank: string | null
   qualifications: string[]
   days: Record<string, DayStatus>
-  home: { start: string; end: string }[]
 };
 
 export type SchedulerJob = {
@@ -69,6 +66,7 @@ export type ScheduledAssignment = {
 export type StoredJob = {
   _id: unknown
   name: string
+  jobId?: string
   startDate?: string
   endDate?: string
   weekdays?: number[]
@@ -83,13 +81,10 @@ export type StoredJob = {
 
 export type StoredUser = {
   u_id: string
-  m_id: string
   name: string
-  type: UserType
   rank: string | null
   qualifications?: string[]
   days?: unknown
-  home?: { start: Date | string, end: Date | string }[]
 };
 
 export type StoredAssignment = {

@@ -1,20 +1,20 @@
-import { faCalendar } from '@fortawesome/free-solid-svg-icons'
+import { faCalendar, faPlus } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   RANKS,
   WEEKDAYS,
   WEEKDAY_LABELS,
-  type JobRecord,
+  type MissionRecord,
   type QualificationRecord,
   type Rank,
   type Weekday,
 } from '@shared/systemTypes.tsx'
-import { Button } from '../components/ButtonComponent.tsx'
-import { JobCard } from '../components/cards/JobCard.tsx'
-import { PopupComponent } from '../components/PopupComponent.tsx'
-import { TimeSwipe } from '../components/TimeSwipe.tsx'
-import { useUser } from '../contexts/userContext.tsx'
+import { useBarActions } from './ActionBar.tsx'
+import { Button } from './ButtonComponent.tsx'
+import { JobCard } from './cards/JobCard.tsx'
+import { PopupComponent } from './PopupComponent.tsx'
+import { TimeSwipe } from './TimeSwipe.tsx'
 import { createJob, deleteJob, listJobs, listQualifications, updateJob } from '../../services/jobService.tsx'
 
 const fieldClass = 'rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-base text-emerald-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100'
@@ -63,16 +63,16 @@ function DateField({
   )
 }
 
-export function JobsPage() {
-  const { user } = useUser()
-  const [jobs, setJobs] = useState<JobRecord[] | null>(null)
+export function Jobs() {
+  const [jobs, setJobs] = useState<MissionRecord[] | null>(null)
   const [catalog, setCatalog] = useState<QualificationRecord[]>([])
   const [message, setMessage] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
-  const [editing, setEditing] = useState<JobRecord | 'new' | null>(null)
-  const [removing, setRemoving] = useState<JobRecord | null>(null)
+  const [editing, setEditing] = useState<MissionRecord | 'new' | null>(null)
+  const [removing, setRemoving] = useState<MissionRecord | null>(null)
   const [pending, setPending] = useState(false)
   const [name, setName] = useState('')
+  const [jobId, setJobId] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [weekdays, setWeekdays] = useState<Weekday[]>([...WEEKDAYS])
@@ -85,16 +85,15 @@ export function JobsPage() {
   const [requireBreak, setRequireBreak] = useState(true)
 
   const load = useCallback(async () => {
-    if (!user || (user.type !== 2 && user.type !== 3)) return
     try {
-      const [nextJobs, nextCatalog] = await Promise.all([listJobs(user), listQualifications(user)])
+      const [nextJobs, nextCatalog] = await Promise.all([listJobs(), listQualifications()])
       setJobs(nextJobs)
       setCatalog(nextCatalog)
       setMessage(null)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'טעינת המשימות נכשלה')
     }
-  }, [user])
+  }, [])
 
   useEffect(() => {
     void load()
@@ -102,6 +101,7 @@ export function JobsPage() {
 
   const resetForm = () => {
     setName('')
+    setJobId('')
     setStartDate('')
     setEndDate('')
     setWeekdays([...WEEKDAYS])
@@ -121,8 +121,9 @@ export function JobsPage() {
     setEditing('new')
   }
 
-  const openEdit = (job: JobRecord) => {
+  const openEdit = (job: MissionRecord) => {
     setName(job.name)
+    setJobId(job.jobId)
     setStartDate(job.startDate)
     setEndDate(job.endDate)
     setWeekdays(WEEKDAYS.filter((day) => job.weekdays.includes(day)))
@@ -154,9 +155,13 @@ export function JobsPage() {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!user || !editing) return
+    if (!editing) return
     if (name.trim() === '') {
       setFormError('שם חסר')
+      return
+    }
+    if (jobId.trim() === '') {
+      setFormError('תפקיד חסר')
       return
     }
     if (startDate === '' || endDate === '') {
@@ -182,6 +187,7 @@ export function JobsPage() {
     }
     const payload = {
       name: name.trim(),
+      jobId: jobId.trim(),
       startDate,
       endDate,
       weekdays: WEEKDAYS.filter((day) => weekdays.includes(day)),
@@ -196,8 +202,8 @@ export function JobsPage() {
     setPending(true)
     setFormError(null)
     try {
-      if (editing === 'new') await createJob(user, payload)
-      else await updateJob(user, editing.id, payload)
+      if (editing === 'new') await createJob(payload)
+      else await updateJob(editing.id, payload)
       setEditing(null)
       resetForm()
       await load()
@@ -209,11 +215,11 @@ export function JobsPage() {
   }
 
   const confirmDelete = async () => {
-    if (!user || !removing || pending) return
+    if (!removing || pending) return
     setPending(true)
     setFormError(null)
     try {
-      await deleteJob(user, removing.id)
+      await deleteJob(removing.id)
       setRemoving(null)
       await load()
     } catch (error) {
@@ -223,9 +229,16 @@ export function JobsPage() {
     }
   }
 
-  if (!user || (user.type !== 2 && user.type !== 3)) {
-    return <p className="m-0 text-sm font-medium text-red-700">אין הרשאה לנהל משימות</p>
-  }
+  useBarActions(jobs ? [{
+    key: 'add',
+    label: 'הוספה',
+    icon: faPlus,
+    tone: 'primary',
+    disabled: pending,
+    pressed: editing === 'new',
+    onClick: openCreate,
+  }] : [], undefined, `${pending}-${editing === 'new'}`)
+
   if (!jobs) {
     return <p className="m-0 text-sm text-emerald-800">{message ?? 'טוען משימות...'}</p>
   }
@@ -244,9 +257,6 @@ export function JobsPage() {
         </ul>
       )}
       </div>
-      <Button type="button" className="shrink-0" onClick={openCreate}>
-        הוספה
-      </Button>
       {editing && (
         <PopupComponent title={editing === 'new' ? 'הוספה' : 'עדכון'} onClose={() => { if (pending) return; setFormError(null); setEditing(null) }}>
         <form onSubmit={submit} className="flex flex-col gap-3">
@@ -254,6 +264,10 @@ export function JobsPage() {
           <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
             שם
             <input className={fieldClass} value={name} onChange={(event) => setName(event.target.value)} disabled={pending} />
+          </label>
+          <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
+            תפקיד
+            <input className={fieldClass} value={jobId} onChange={(event) => setJobId(event.target.value)} disabled={pending} />
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">

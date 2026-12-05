@@ -1,7 +1,7 @@
 import { faPen, faTrash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useState } from 'react'
-import { WEEKDAY_LABELS, type JobRecord } from '@shared/systemTypes.tsx'
+import { WEEKDAY_LABELS, type MissionRecord } from '@shared/systemTypes.tsx'
 
 function showDate(value: string): string {
   const [year, month, day] = value.split('-')
@@ -14,7 +14,7 @@ export function JobCard({
   onEdit,
   onDelete,
 }: {
-  job: JobRecord
+  job: MissionRecord
   onEdit: () => void
   onDelete: () => void
 }) {

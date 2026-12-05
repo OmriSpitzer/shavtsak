@@ -17,7 +17,6 @@ export class Member {
   readonly rankId: number;
   readonly qualifications: readonly string[];
   readonly days: Readonly<Record<string, DayStatus>>;
-  readonly home: readonly { start: string; end: string }[];
   readonly weight: number;
 
   constructor(user: UserRecord, rankId: number, weight = DEFAULT_ASSIGNMENT_WEIGHT) {
@@ -31,7 +30,6 @@ export class Member {
     this.rankId = rankId;
     this.qualifications = user.qualifications;
     this.days = user.days;
-    this.home = user.home;
     this.weight = weight;
   }
 

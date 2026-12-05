@@ -10,4 +10,4 @@ const qualifications = new Schema<QualificationDocument>({
   english: { type: String, required: true, unique: true, trim: true },
 }, { collection: 'qualifications' });
 
-export const Qualification = model<QualificationDocument>('Qualification', qualifications);
+export const Qualifications = model<QualificationDocument>('Qualifications', qualifications);

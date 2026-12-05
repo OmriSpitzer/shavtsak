@@ -70,7 +70,7 @@ export class Eligibility {
     if (status === 'miluim') return this.miluimAllows(opening, previous);
 
     // Home allows check
-    return this.homeAllows(member, opening, previous);
+    return this.homeAllows(opening, previous);
   }
 
   // Check if the nearest shifts leave the required rest around the opening
@@ -108,12 +108,9 @@ export class Eligibility {
   }
 
   // Check if a member's home allows for the opening
-  private homeAllows(member: Member, opening: Opening, previous: DayStatus | null): boolean {
+  private homeAllows(opening: Opening, previous: DayStatus | null): boolean {
     if (previous !== 'miluim' || !this.window) return false;
 
-    // Check if the opening is within the member's home stretch
-    if (!member.home.some((stretch) => opening.day >= stretch.start && opening.day <= stretch.end)) return false;
-    
     // Time check based on maximum work time
     const start = this.toMinutes(opening.startHour);
     const end = this.toMinutes(opening.endHour);

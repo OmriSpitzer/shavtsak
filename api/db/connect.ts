@@ -1,8 +1,6 @@
 import mongoose from 'mongoose';
 import './militaryRanks.ts';
 import './qualifications.ts';
-import { disconnectRedis } from '../redis/connect.ts';
-import { stopAuthenticationRotation } from '../redis/session.ts';
 import type { Server } from 'node:http';
 
 // MongoDB connection options
@@ -33,18 +31,12 @@ export const openConnection = (uri: string): Promise<typeof mongoose> => {
 
 // Shutdown the server
 export const shutdown = async (httpServer: Server | undefined) => {
-  // Stop authentication rotation
-  stopAuthenticationRotation();
-
   // Close the HTTP server
   if (httpServer) await new Promise((resolve) => httpServer.close(resolve));
 
-  // Disconnect from MongoDB and Redis
+  // Disconnect from MongoDB
   mongooseConnection = null;
   mongoose.disconnect();
-
-  // Disconnect from Redis
-  await disconnectRedis();
 
   // Exit the process
   process.exit(0);

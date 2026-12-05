@@ -1,7 +1,5 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { loginUser } from '../../services/userService.tsx'
-import { useUser } from './userContext.tsx'
 
 // Constants
 const ENTRY_DELAY_MS = 700
@@ -23,7 +21,6 @@ const LoadContext = createContext<LoadContextValue | null>(null)
 
 // Load Context's Provider
 export function LoadProvider({ children }: { children: ReactNode }) {
-  const { setUser } = useUser()
   const [status, setStatus] = useState<LoadStatus>('idle')
   const [message, setMessage] = useState<string | null>(null)
   const identifierRef = useRef('')
@@ -61,17 +58,10 @@ export function LoadProvider({ children }: { children: ReactNode }) {
 
     void (async () => {
       await startLoading(id)
-      const user = await loginUser(id)
-      if (!user) {
-        setStatus('failed')
-        setMessage('מספר זהות או מספר אישי לא תקין')
-        return
-      }
-      setUser(user)
       setStatus('idle')
       setMessage(null)
     })()
-  }, [startLoading, setUser])
+  }, [startLoading])
 
   // Stop loading
   const stopLoading = useCallback(() => {

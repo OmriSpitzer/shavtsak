@@ -1,26 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { faCalendarPlus, faCalendarXmark, faCheck, faChevronLeft, faChevronRight, faDownload, faFileExport, faPen, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import { exportScheduleExcel } from '../../services/excelFuncs.tsx'
+
 import { listJobs } from '../../services/jobService.tsx'
 import { changeAssignment, createAssignment, deleteAssignment, deleteSchedule, getSchedule, runSchedule } from '../../services/scheduleService.tsx'
 import { listUsers } from '../../services/userService.tsx'
-import { scheduledDays, type JobRecord, type ScheduleOpening, type ScheduleSlot, type UserData } from '@shared/systemTypes.tsx'
-import { PopupComponent } from '../components/PopupComponent.tsx'
-import { SectionMain } from '../components/SectionMain.tsx'
-import { useUser } from '../contexts/userContext.tsx'
+import { scheduledDays, type MissionRecord, type ScheduleOpening, type ScheduleSlot, type UserData } from '@shared/systemTypes.tsx'
+import { useBarActions, type BarAction } from './ActionBar.tsx'
+import { PopupComponent } from './PopupComponent.tsx'
 
 const DAY_LABELS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳']
-
-const ACTIONS: { key: string, label: string, icon: IconDefinition, kind: 'slot' | 'export' | 'run' | 'clear' }[] = [
-  { key: 'add', label: 'הוספה', icon: faPlus, kind: 'slot' },
-  { key: 'change', label: 'שינוי', icon: faPen, kind: 'slot' },
-  { key: 'delete', label: 'מחיקה', icon: faTrash, kind: 'slot' },
-  { key: 'export', label: 'ייצוא', icon: faFileExport, kind: 'export' },
-  { key: 'run', label: 'יצירת שיבוץ', icon: faCalendarPlus, kind: 'run' },
-  { key: 'clear', label: 'מחיקת השיבוץ', icon: faCalendarXmark, kind: 'clear' },
-]
 
 type ExportPhase = 'idle' | 'downloading' | 'done'
 
@@ -93,19 +82,17 @@ function dayCells(day: string, slots: ScheduleSlot[], openings: ScheduleOpening[
   return [...filled, ...empty].sort((left, right) => left.jobName.localeCompare(right.jobName, 'he') || Number(left.empty) - Number(right.empty))
 }
 
-export function AssignmentsPage() {
-  const { user } = useUser()
+export function Assignments() {
   const [slots, setSlots] = useState<ScheduleSlot[] | null>(null)
   const [openings, setOpenings] = useState<ScheduleOpening[]>([])
   const [people, setPeople] = useState<UserData[]>([])
-  const [jobs, setJobs] = useState<JobRecord[]>([])
+  const [jobs, setJobs] = useState<MissionRecord[]>([])
   const [monthOffset, setMonthOffset] = useState(0)
   const [selectedDay, setSelectedDay] = useState(() => dateKey(startOfToday()))
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null)
   const [editor, setEditor] = useState<'insert' | 'change' | 'delete' | null>(null)
   const [pickedJob, setPickedJob] = useState('')
   const [pickedUser, setPickedUser] = useState('')
-  const [action, setAction] = useState<string | null>(null)
   const [exportPhase, setExportPhase] = useState<ExportPhase>('idle')
   const [runStep, setRunStep] = useState<0 | 1 | 2>(0)
   const [deleteStep, setDeleteStep] = useState<0 | 1>(0)
@@ -120,14 +107,17 @@ export function AssignmentsPage() {
   const monthLabel = anchor.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' })
 
   useEffect(() => {
-    if (!user || (user.type !== 2 && user.type !== 3)) return
     let active = true
     void getSchedule().then((schedule) => {
       if (!active) return
       setSlots(schedule?.slots ?? [])
       setOpenings(schedule?.openings ?? [])
+    }).catch(() => {
+      if (!active) return
+      setSlots([])
+      setNotice({ text: 'טעינת השיבוץ נכשלה', tone: 'error' })
     })
-    void Promise.all([listUsers(user), listJobs(user)]).then(([roster, catalog]) => {
+    void Promise.all([listUsers(), listJobs()]).then(([roster, catalog]) => {
       if (!active) return
       setPeople(roster)
       setJobs(catalog)
@@ -137,40 +127,30 @@ export function AssignmentsPage() {
     return () => {
       active = false
     }
-  }, [user])
+  }, [])
 
   useEffect(() => () => {
     if (exportTimer.current !== null) window.clearTimeout(exportTimer.current)
   }, [])
 
-  if (!user || (user.type !== 2 && user.type !== 3)) {
-    return <p className="m-0 text-sm font-medium text-red-700">אין הרשאה לנהל שיבוצים</p>
-  }
-  if (!slots) {
-    return <p className="m-0 text-sm text-emerald-800">טוען שיבוץ...</p>
-  }
-
-  const chosen = slots.find((slot) => slotKey(slot) === selectedSlot) ?? null
-  const cellsForDay = dayCells(selectedDay, slots, openings)
+  const chosen = slots?.find((slot) => slotKey(slot) === selectedSlot) ?? null
+  const cellsForDay = slots ? dayCells(selectedDay, slots, openings) : []
   const dayJobs = jobs.filter((job) => scheduledDays(job).includes(selectedDay))
   const roster = [...people].sort((left, right) => left.name.localeCompare(right.name, 'he'))
   const chooseDay = (key: string) => {
     if (key === selectedDay) return
     setSelectedSlot(null)
-    setAction(null)
     setSelectedDay(key)
   }
   const chooseSlot = (key: string) => {
     const next = selectedSlot === key ? null : key
     setSelectedSlot(next)
-    if (!next) setAction(null)
   }
   const applySchedule = (schedule: { slots: ScheduleSlot[], openings?: ScheduleOpening[] } | null) => {
     const next = schedule?.slots ?? []
     setSlots(next)
     setOpenings(schedule?.openings ?? [])
     setSelectedSlot(null)
-    setAction(null)
     setEditor(null)
     return next
   }
@@ -182,11 +162,11 @@ export function AssignmentsPage() {
   }
 
   const saveInsert = async () => {
-    if (!user || pending || !pickedJob || !pickedUser) return
+    if (pending || !pickedJob || !pickedUser) return
     setPending(true)
     setNotice(null)
     try {
-      applySchedule(await createAssignment(user, pickedJob, selectedDay, pickedUser))
+      applySchedule(await createAssignment(pickedJob, selectedDay, pickedUser))
     } catch (error) {
       setNotice({ text: error instanceof Error ? error.message : 'הוספת השיבוץ נכשלה', tone: 'error' })
     } finally {
@@ -195,11 +175,11 @@ export function AssignmentsPage() {
   }
 
   const saveChange = async () => {
-    if (!user || pending || !chosen?.id || !pickedUser) return
+    if (pending || !chosen?.id || !pickedUser) return
     setPending(true)
     setNotice(null)
     try {
-      applySchedule(await changeAssignment(user, chosen.id, pickedUser))
+      applySchedule(await changeAssignment(chosen.id, pickedUser))
     } catch (error) {
       setNotice({ text: error instanceof Error ? error.message : 'שינוי השיבוץ נכשל', tone: 'error' })
     } finally {
@@ -208,11 +188,11 @@ export function AssignmentsPage() {
   }
 
   const confirmDelete = async () => {
-    if (!user || pending || !chosen?.id) return
+    if (pending || !chosen?.id) return
     setPending(true)
     setNotice(null)
     try {
-      applySchedule(await deleteAssignment(user, chosen.id))
+      applySchedule(await deleteAssignment(chosen.id))
     } catch (error) {
       setNotice({ text: error instanceof Error ? error.message : 'מחיקת השיבוץ נכשלה', tone: 'error' })
     } finally {
@@ -229,11 +209,11 @@ export function AssignmentsPage() {
   }
 
   const createSchedule = async () => {
-    if (!user || pending) return
+    if (pending) return
     setPending(true)
     setNotice(null)
     try {
-      const result = await runSchedule(user)
+      const result = await runSchedule()
       const next = await reload()
       const firstDay = [...next].map((slot) => slot.day).sort()[0]
       if (firstDay) showMonthOf(firstDay)
@@ -252,11 +232,11 @@ export function AssignmentsPage() {
   }
 
   const clearSchedule = async () => {
-    if (!user || pending) return
+    if (pending) return
     setPending(true)
     setNotice(null)
     try {
-      await deleteSchedule(user)
+      await deleteSchedule()
       await reload()
       setDeleteStep(0)
     } catch (error) {
@@ -272,121 +252,125 @@ export function AssignmentsPage() {
     setExportPhase('downloading')
     exportTimer.current = window.setTimeout(() => {
       exportTimer.current = null
-      exportScheduleExcel(slots, new Map())
+      // TODO: Export the schedule to an Excel file
       setExportPhase('done')
     }, 600)
   }
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <aside className="order-last mt-auto shrink-0">
-        <div className="flex flex-col gap-1 rounded-xl border border-emerald-100 bg-white px-1 py-1 text-center shadow-md shadow-emerald-900/5">
-          {runStep === 1 && (
-            <div className="flex flex-col gap-1">
-              <p className="m-0 text-[11px] text-emerald-900">השיבוץ החדש יחליף שיבוצים שלא בוצעו. להמשיך?</p>
-              <div className="flex gap-2">
-                <button type="button" disabled={pending} onClick={() => setRunStep(2)} className="flex-1 rounded-xl bg-emerald-600 px-2 py-1.5 text-xs font-medium text-white disabled:opacity-50">המשך</button>
-                <button type="button" disabled={pending} onClick={() => setRunStep(0)} className="flex-1 rounded-xl bg-stone-200 px-2 py-1.5 text-xs font-medium text-stone-700 disabled:opacity-50">ביטול</button>
-              </div>
-            </div>
-          )}
-          {runStep === 2 && (
-            <div className="flex flex-col gap-1">
-              <p className="m-0 text-[11px] text-emerald-900">אישור סופי. ליצור את השיבוץ?</p>
-              <div className="flex gap-2">
-                <button type="button" disabled={pending} onClick={() => { void createSchedule() }} className="flex-1 rounded-xl bg-emerald-600 px-2 py-1.5 text-xs font-medium text-white disabled:opacity-50">{pending ? 'יוצר...' : 'יצירה'}</button>
-                <button type="button" disabled={pending} onClick={() => setRunStep(0)} className="flex-1 rounded-xl bg-stone-200 px-2 py-1.5 text-xs font-medium text-stone-700 disabled:opacity-50">ביטול</button>
-              </div>
-            </div>
-          )}
-          {deleteStep === 1 && (
-            <div className="flex gap-2">
-              <button type="button" disabled={pending} onClick={() => { void clearSchedule() }} className="flex-1 rounded-xl bg-red-600 px-2 py-1.5 text-xs font-medium text-white disabled:opacity-50">{pending ? 'מוחק...' : 'אישור מחיקה'}</button>
-              <button type="button" disabled={pending} onClick={() => setDeleteStep(0)} className="flex-1 rounded-xl bg-stone-200 px-2 py-1.5 text-xs font-medium text-stone-700 disabled:opacity-50">ביטול</button>
-            </div>
-          )}
-          {notice && <p className={`m-0 text-[11px] font-medium ${notice.tone === 'error' ? 'text-red-700' : 'text-emerald-800'}`}>{notice.text}</p>}
-          <div className="grid grid-cols-6 items-start">
-          {ACTIONS.map((item) => {
-            const enabled = item.key === 'add' ? !pending : item.kind === 'slot' ? selectedSlot !== null : !pending
-            const selectedAction = item.kind === 'export'
-              ? exportPhase !== 'idle'
-              : item.kind === 'run'
-                ? runStep > 0
-                : item.kind === 'clear'
-                  ? deleteStep > 0
-                  : action === item.key
-            const label = item.kind === 'export'
-              ? exportPhase === 'downloading' ? 'מוריד' : exportPhase === 'done' ? 'בוצע' : item.label
-              : item.kind === 'run' && pending && runStep > 0 ? 'יוצר...'
-                : item.kind === 'clear' && pending && deleteStep > 0 ? 'מוחק...'
-                  : item.label
-            const icon = item.kind !== 'export'
-              ? item.icon
-              : exportPhase === 'done'
-                ? faCheck
-                : exportPhase === 'downloading'
-                  ? faDownload
-                  : item.icon
-            return (
-              <button
-                key={item.key}
-                type="button"
-                aria-pressed={selectedAction}
-                aria-busy={item.kind === 'export' && exportPhase === 'downloading'}
-                disabled={!enabled}
-                onClick={() => {
-                  if (item.kind === 'export') {
-                    setAction(null)
-                    startExport()
-                    return
-                  }
-                  if (item.kind === 'run') {
-                    setDeleteStep(0)
-                    setNotice(null)
-                    setRunStep(1)
-                    return
-                  }
-                  if (item.kind === 'clear') {
-                    setRunStep(0)
-                    setNotice(null)
-                    setDeleteStep(1)
-                    return
-                  }
-                  if (item.key === 'add') {
-                    setPickedJob('')
-                    setPickedUser('')
-                    setNotice(null)
-                    setEditor('insert')
-                    return
-                  }
-                  if (item.key === 'change') {
-                    setPickedUser(chosen?.memberId ?? '')
-                    setNotice(null)
-                    setEditor('change')
-                    return
-                  }
-                  if (item.key === 'delete') {
-                    setNotice(null)
-                    setEditor('delete')
-                    return
-                  }
-                  setAction((current) => current === item.key ? null : item.key)
-                }}
-                className={`flex flex-col items-center justify-start gap-0.5 px-0.5 text-[9px] font-medium leading-tight ${enabled ? item.kind === 'clear' ? 'text-red-700' : 'text-emerald-900' : 'text-emerald-900/35'}`}
-              >
-                <span className={`flex size-5 shrink-0 items-center justify-center rounded-lg text-[10px] ${selectedAction ? item.kind === 'clear' ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white' : ''}`}>
-                  <FontAwesomeIcon icon={icon} />
-                </span>
-                <span className="flex h-6 items-start justify-center">{label}</span>
-              </button>
-            )
-          })}
+  const actions: BarAction[] = [
+    {
+      key: 'add',
+      label: 'הוספה',
+      icon: faPlus,
+      tone: 'primary',
+      disabled: pending,
+      pressed: editor === 'insert',
+      onClick: () => {
+        setPickedJob('')
+        setPickedUser('')
+        setNotice(null)
+        setEditor('insert')
+      },
+    },
+    {
+      key: 'change',
+      label: 'שינוי',
+      icon: faPen,
+      tone: 'muted',
+      disabled: pending || selectedSlot === null,
+      pressed: editor === 'change',
+      onClick: () => {
+        setPickedUser(chosen?.memberId ?? '')
+        setNotice(null)
+        setEditor('change')
+      },
+    },
+    {
+      key: 'delete',
+      label: 'מחיקה',
+      icon: faTrash,
+      tone: 'muted',
+      disabled: pending || selectedSlot === null,
+      pressed: editor === 'delete',
+      onClick: () => {
+        setNotice(null)
+        setEditor('delete')
+      },
+    },
+    {
+      key: 'export',
+      label: exportPhase === 'downloading' ? 'מוריד' : exportPhase === 'done' ? 'בוצע' : 'ייצוא',
+      icon: exportPhase === 'done' ? faCheck : exportPhase === 'downloading' ? faDownload : faFileExport,
+      tone: 'primary',
+      disabled: pending,
+      pressed: exportPhase !== 'idle',
+      busy: exportPhase === 'downloading',
+      onClick: startExport,
+    },
+    {
+      key: 'run',
+      label: pending && runStep > 0 ? 'יוצר...' : 'יצירת שיבוץ',
+      icon: faCalendarPlus,
+      tone: 'primary',
+      disabled: pending,
+      pressed: runStep > 0,
+      onClick: () => {
+        setDeleteStep(0)
+        setNotice(null)
+        setRunStep(1)
+      },
+    },
+    {
+      key: 'clear',
+      label: pending && deleteStep > 0 ? 'מוחק...' : 'מחיקת השיבוץ',
+      icon: faCalendarXmark,
+      tone: 'danger',
+      disabled: pending,
+      pressed: deleteStep > 0,
+      onClick: () => {
+        setRunStep(0)
+        setNotice(null)
+        setDeleteStep(1)
+      },
+    },
+  ]
+
+  const barNotice = (
+    <>
+      {runStep === 1 && (
+        <div className="mb-2 flex flex-col gap-1 px-2 text-center">
+          <p className="m-0 text-[11px] text-emerald-900">השיבוץ החדש יחליף שיבוצים שלא בוצעו. להמשיך?</p>
+          <div className="flex gap-2">
+            <button type="button" disabled={pending} onClick={() => setRunStep(2)} className="flex-1 rounded-xl bg-emerald-600 px-2 py-1.5 text-xs font-medium text-white disabled:opacity-50">המשך</button>
+            <button type="button" disabled={pending} onClick={() => setRunStep(0)} className="flex-1 rounded-xl bg-stone-200 px-2 py-1.5 text-xs font-medium text-stone-700 disabled:opacity-50">ביטול</button>
           </div>
         </div>
-      </aside>
+      )}
+      {runStep === 2 && (
+        <div className="mb-2 flex flex-col gap-1 px-2 text-center">
+          <p className="m-0 text-[11px] text-emerald-900">אישור סופי. ליצור את השיבוץ?</p>
+          <div className="flex gap-2">
+            <button type="button" disabled={pending} onClick={() => { void createSchedule() }} className="flex-1 rounded-xl bg-emerald-600 px-2 py-1.5 text-xs font-medium text-white disabled:opacity-50">{pending ? 'יוצר...' : 'יצירה'}</button>
+            <button type="button" disabled={pending} onClick={() => setRunStep(0)} className="flex-1 rounded-xl bg-stone-200 px-2 py-1.5 text-xs font-medium text-stone-700 disabled:opacity-50">ביטול</button>
+          </div>
+        </div>
+      )}
+      {deleteStep === 1 && (
+        <div className="mb-2 flex gap-2 px-2">
+          <button type="button" disabled={pending} onClick={() => { void clearSchedule() }} className="flex-1 rounded-xl bg-red-600 px-2 py-1.5 text-xs font-medium text-white disabled:opacity-50">{pending ? 'מוחק...' : 'אישור מחיקה'}</button>
+          <button type="button" disabled={pending} onClick={() => setDeleteStep(0)} className="flex-1 rounded-xl bg-stone-200 px-2 py-1.5 text-xs font-medium text-stone-700 disabled:opacity-50">ביטול</button>
+        </div>
+      )}
+      {notice && <p className={`m-0 mb-2 px-2 text-center text-[11px] font-medium ${notice.tone === 'error' ? 'text-red-700' : 'text-emerald-800'}`}>{notice.text}</p>}
+    </>
+  )
+  useBarActions(slots ? actions : [], barNotice, `${runStep}-${deleteStep}-${exportPhase}-${pending}-${editor ?? ''}-${notice?.text ?? ''}`)
+  if (!slots) {
+    return <p className="m-0 text-sm text-emerald-800">טוען שיבוץ...</p>
+  }
 
-      <SectionMain dense>
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain">
       <div className="flex shrink-0 items-center justify-between gap-2">
         <button
@@ -448,11 +432,9 @@ export function AssignmentsPage() {
       </div>
 
       </div>
-      </SectionMain>
 
       {selectedDay && (
-        <SectionMain fill={false} shrink>
-          <div className="flex max-h-48 flex-col gap-2 overflow-y-auto overscroll-contain">
+        <div className="flex max-h-48 shrink-0 flex-col gap-2 overflow-y-auto overscroll-contain border-t border-emerald-100 pt-2">
             <p className="m-0 text-sm font-medium text-emerald-950">{hebrewDate(selectedDay)}</p>
             {cellsForDay.length === 0 ? (
               <p className="m-0 text-sm text-emerald-800">אין שיבוצים</p>
@@ -491,7 +473,6 @@ export function AssignmentsPage() {
               </div>
             )}
           </div>
-        </SectionMain>
       )}
 
       {editor === 'insert' && (

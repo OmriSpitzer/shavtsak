@@ -1,64 +1,45 @@
-import { type ScheduleData, type UserData } from '@shared/systemTypes.tsx'
+import { type FairnessTable, type ScheduleData } from '@shared/systemTypes.tsx'
 import { request } from './api.ts'
 
-function authHeaders(user: UserData): HeadersInit {
-  return {
-    uId: user.uId,
-    authenticationId: user.authenticationId,
-  }
+
+// Fairness table. One row per person, one count per job.
+export const getFairnessTable = (): Promise<FairnessTable> => {
+  return request<FairnessTable>('/schedule/fairness')
 }
 
-// Get the schedule 
-export async function getSchedule(): Promise<ScheduleData | null> {
-  try {
-    return await request<ScheduleData>('/schedule')
-  } catch {
-    return null
-  }
+// Get the schedule. No sign-in is required.
+export const getSchedule = (): Promise<ScheduleData> => {
+  return request<ScheduleData>('/schedule')
 }
 
 // Update the schedule
-export async function updateSchedule(data: ScheduleData): Promise<void> {
-  await request<void>('/schedule', {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+export const updateSchedule = async (data: ScheduleData): Promise<void> => {
+  // TODO: Update the schedule
+  return
 }
 
 // Run the schedule algorithm
-export function runSchedule(user: UserData): Promise<{ assignmentCount: number }> {
-  return request<{ assignmentCount: number }>('/schedule', {
-    method: 'POST',
-    headers: authHeaders(user),
-  })
+export const runSchedule = async (): Promise<{ assignmentCount: number }> => {
+  // TODO: Run the schedule algorithm
+  return { assignmentCount: 0 }
 }
 
-export function deleteSchedule(user: UserData): Promise<void> {
-  return request<void>('/schedule', {
-    method: 'DELETE',
-    headers: authHeaders(user),
-  })
+export const deleteSchedule = async (): Promise<void> => {
+  // TODO: Delete the schedule
+  return
 }
 
-export function createAssignment(user: UserData, jobId: string, day: string, memberId: string): Promise<ScheduleData> {
-  return request<ScheduleData>('/schedule/assignments', {
-    method: 'POST',
-    headers: authHeaders(user),
-    body: JSON.stringify({ jobId, day, memberId }),
-  })
+export const createAssignment = async (jobId: string, day: string, memberId: string): Promise<ScheduleData> => {
+  // TODO: Create an assignment
+  return { slots: [], impact: { jobCount: 0, mean: 0, weight: 0, gap: 0 } }
 }
 
-export function changeAssignment(user: UserData, id: string, memberId: string): Promise<ScheduleData> {
-  return request<ScheduleData>(`/schedule/assignments/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    headers: authHeaders(user),
-    body: JSON.stringify({ memberId }),
-  })
+export const changeAssignment = async (id: string, memberId: string): Promise<ScheduleData> => {
+  // TODO: Change an assignment by id
+  return { slots: [], impact: { jobCount: 0, mean: 0, weight: 0, gap: 0 } }
 }
 
-export function deleteAssignment(user: UserData, id: string): Promise<ScheduleData> {
-  return request<ScheduleData>(`/schedule/assignments/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    headers: authHeaders(user),
-  })
+export const deleteAssignment = async (id: string): Promise<ScheduleData> => {
+  // TODO: Delete an assignment by id
+  return { slots: [], impact: { jobCount: 0, mean: 0, weight: 0, gap: 0 } }
 }

@@ -1,6 +1,6 @@
 import { RANKS } from '../../shared/systemTypes.tsx';
 import { rankLevels } from '../globals.ts';
-import { HEBREW_COLLATION, SCHEDULABLE_USER_TYPES } from './constants.tsx';
+import { HEBREW_COLLATION } from './constants.tsx';
 import { Eligibility } from './eligibility.ts';
 import { Fairness } from './fairness.ts';
 import { Member } from './member.ts';
@@ -70,7 +70,7 @@ export class Scheduler {
     for (const user of users) {
       // Check if the user is schedulable
       const rank = RANKS.find((name) => name === user.rank);
-      if (!(SCHEDULABLE_USER_TYPES as readonly number[]).includes(user.type) || !rank) continue;
+      if (!rank) continue;
 
       // Get the rank ID
       const rankId = rankIds.get(rank);
@@ -79,13 +79,10 @@ export class Scheduler {
       // Create the member
       const member = new Member({
         uId: user.uId,
-        mId: user.mId,
         name: user.name,
-        type: user.type,
         rank,
         qualifications: user.qualifications,
         days: user.days,
-        home: user.home,
       }, rankId);
       members.push(member);
     }
