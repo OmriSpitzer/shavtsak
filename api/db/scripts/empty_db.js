@@ -2,6 +2,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import mongoose from 'mongoose';
 import CONFIG from '../../config.js';
+import { alignSchemaIndexes } from './run_seed.js';
 
 export async function emptyDatabase() {
   const database = mongoose.connection.db;
@@ -12,6 +13,7 @@ export async function emptyDatabase() {
     const result = await database.collection(collection.name).deleteMany({});
     console.log(`${collection.name}: ${result.deletedCount}`);
   }
+  await alignSchemaIndexes();
 }
 
 function isDirectRun() {

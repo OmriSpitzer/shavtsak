@@ -17,6 +17,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@shared': path.resolve(rootDir, '../shared'),
+      xlsx: path.resolve(rootDir, 'node_modules/xlsx'),
     },
   },
   server: {

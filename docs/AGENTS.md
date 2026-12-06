@@ -8,7 +8,7 @@ Do not change comments already created.
 
 ## Docs
 
-One scheduler for the unit. The schedule page is a week calendar. Choosing a day lists that day's assignments, or says there are none. Fairness keeps job counts near the mean. The assignment weight breaks ties and defaults to 1. Each user sees their impact. Entry by `u_id` loads everything for that user once. A loader covers the wait.
+One scheduler for the unit. ניהול שיבוצים opens on today and tomorrow. Arrows move that window. A mission with an assignee is light green, and a mission with none is light red. The selected mission is a darker shade, and neighboring bars keep a small gap. שינוי and מחיקה are available once a mission is selected. יצירת שיבוץ runs on the first click. A panel on the right lists that day's missions, and choosing one opens a compact detail row under the name. Fairness keeps job counts near the mean. The assignment weight breaks ties and defaults to 1. Each user sees their impact. Entry by `u_id` loads everything for that user once. A loader covers the wait.
 
 | Doc | Purpose |
 | --- | --- |
@@ -27,7 +27,7 @@ Each piece serves scheduling. Nothing else gets added unless the user asks.
 | `shared` | Types and one pure eligibility function. No database access |
 | MongoDB | Users, jobs, assignments |
 
-The client reaches data only through the API.
+The client reaches data only through the API. ניהול משימות creates, updates, and deletes a mission through the missions routes. Deleting a mission also deletes its assignments.
 
 ## Boundaries
 

@@ -12,19 +12,16 @@ export const listQualifications = (): Promise<QualificationRecord[]> => {
 }
 
 // Create a new job
-export const createJob = async (job: Omit<MissionRecord, 'id'>): Promise<MissionRecord> => {
-  // TODO: Create a new job
-  return {} as MissionRecord
+export const createJob = (job: Omit<MissionRecord, 'id'>): Promise<MissionRecord> => {
+  return request<MissionRecord>('/missions', { method: 'POST', body: JSON.stringify(job) })
 }
 
 // Update a job by id
-export const updateJob = async (id: string, job: Omit<MissionRecord, 'id'>): Promise<MissionRecord> => {
-  // TODO: Update a job by id
-  return {} as MissionRecord
+export const updateJob = (id: string, job: Omit<MissionRecord, 'id'>): Promise<MissionRecord> => {
+  return request<MissionRecord>(`/missions/${id}`, { method: 'PUT', body: JSON.stringify(job) })
 }
 
 // Delete a job by id
-export const deleteJob = async (id: string): Promise<void> => {
-  // TODO: Delete a job by id
-  return
+export const deleteJob = (id: string): Promise<void> => {
+  return request<void>(`/missions/${id}`, { method: 'DELETE' })
 }

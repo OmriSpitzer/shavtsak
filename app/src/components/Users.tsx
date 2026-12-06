@@ -1,12 +1,27 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { faCheck, faDownload, faFileExport, faFileImport, faSquareCheck, faTrash } from '@fortawesome/free-solid-svg-icons'
-import { type DirectoryUser } from '@shared/systemTypes.tsx'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { faCheck, faDownload, faFileExport, faFileImport, faPen, faPlus, faSquareCheck, faTrash } from '@fortawesome/free-solid-svg-icons'
+import { exportUsersExcel } from '@shared/excelFuncs.ts'
+import { RANKS, type DayStatus, type DirectoryUser, type Rank } from '@shared/systemTypes.tsx'
 
 import { listQualifications } from '../../services/jobService.tsx'
-import { deleteUser, importUsers, listUsers } from '../../services/userService.tsx'
+import { createUser, deleteUser, importUsers, listUsers, updateUser } from '../../services/userService.tsx'
 import { useBarActions, type BarAction } from './ActionBar.tsx'
+import { Button } from './ButtonComponent.tsx'
 import { UserCard } from './cards/UserCard.tsx'
+import { PopupComponent } from './PopupComponent.tsx'
 import { SearchBar } from './SearchBar.tsx'
+
+const fieldClass = 'rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-base text-emerald-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100'
+
+function choiceClass(selected: boolean): string {
+  return `rounded-2xl border px-3 py-2 text-sm font-medium transition ${selected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-white text-emerald-900'}`
+}
+
+function showDate(value: string): string {
+  const [year, month, day] = value.split('-')
+  if (!year || !month || !day) return value
+  return `${day}.${month}.${year}`
+}
 
 type FilePhase = 'idle' | 'downloading' | 'done'
 
@@ -35,6 +50,13 @@ export function Users() {
   const [message, setMessage] = useState<string | null>(null)
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  const [editing, setEditing] = useState<DirectoryUser | 'new' | null>(null)
+  const [name, setName] = useState('')
+  const [uId, setUId] = useState('')
+  const [rank, setRank] = useState<Rank | ''>('')
+  const [qualifications, setQualifications] = useState<string[]>([])
+  const [days, setDays] = useState<Record<string, DayStatus>>({})
+  const [formError, setFormError] = useState<string | null>(null)
   const [deleteStep, setDeleteStep] = useState<0 | 1>(0)
   const [pending, setPending] = useState(false)
   const [importPhase, setImportPhase] = useState<FilePhase>('idle')
@@ -54,17 +76,6 @@ export function Users() {
       setMessage(error instanceof Error ? error.message : 'טעינת המשתמשים נכשלה')
     }
   }, [])
-
-  const dropUser = async (uId: string) => {
-    setPeople((current) => current?.filter((person) => person.uId !== uId) ?? current)
-    setSelected((current) => {
-      if (!current.has(uId)) return current
-      const next = new Set(current)
-      next.delete(uId)
-      return next
-    })
-    await load()
-  }
 
   useEffect(() => {
     void load()
@@ -113,12 +124,90 @@ export function Users() {
   const busy = pending || importPhase === 'downloading' || exportPhase === 'downloading'
   const deleteQuestion = selected.size === 1 ? 'למחוק משתמש אחד?' : `למחוק ${selected.size} משתמשים?`
 
-  const toggleSelected = (uId: string) => {
-    const next = new Set(selected)
-    if (next.has(uId)) next.delete(uId)
-    else next.add(uId)
-    if (next.size === 0) setDeleteStep(0)
-    setSelected(next)
+  const choose = (uId: string) => {
+    setNotice(null)
+    setDeleteStep(0)
+    if (selecting) {
+      const next = new Set(selected)
+      if (next.has(uId)) next.delete(uId)
+      else next.add(uId)
+      if (editing && editing !== 'new' && (next.size !== 1 || !next.has(editing.uId))) setEditing(null)
+      setSelected(next)
+      return
+    }
+    if (editing && editing !== 'new' && editing.uId !== uId) setEditing(null)
+    setSelected(new Set([uId]))
+  }
+
+  const clearForm = () => {
+    setName('')
+    setUId('')
+    setRank('')
+    setQualifications([])
+    setDays({})
+    setFormError(null)
+  }
+
+  const openCreate = () => {
+    clearForm()
+    setNotice(null)
+    setDeleteStep(0)
+    setEditing('new')
+  }
+
+  const openEdit = (person: DirectoryUser) => {
+    setName(person.name)
+    setUId(person.uId)
+    setRank(person.rank ?? '')
+    setQualifications([...person.qualifications])
+    setDays({ ...(person.days ?? {}) })
+    setFormError(null)
+    setNotice(null)
+    setDeleteStep(0)
+    setEditing(person)
+  }
+
+  const toggleQualification = (qualification: string) => {
+    setQualifications((current) => (
+      current.includes(qualification)
+        ? current.filter((item) => item !== qualification)
+        : [...current, qualification]
+    ))
+  }
+
+  const setDay = (day: string, status: DayStatus) => {
+    setDays((current) => ({ ...current, [day]: status }))
+  }
+
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!editing) return
+    if (name.trim() === '') {
+      setFormError('שם חסר')
+      return
+    }
+    if (editing === 'new' && uId.trim() === '') {
+      setFormError('ת.ז חסרה')
+      return
+    }
+    const update = {
+      name: name.trim(),
+      rank: rank === '' ? null : rank,
+      qualifications: catalog.filter((item) => qualifications.includes(item)),
+      days,
+    }
+    setPending(true)
+    setFormError(null)
+    try {
+      if (editing === 'new') await createUser({ ...update, uId: uId.trim() })
+      else await updateUser(editing.uId, update)
+      setEditing(null)
+      await load()
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : editing === 'new' ? 'יצירת המשתמש נכשלה' : 'העדכון נכשל')
+    } finally {
+      setPending(false)
+    }
   }
 
   const startExport = () => {
@@ -129,17 +218,20 @@ export function Users() {
     setImportPhase('idle')
     setExportPhase('downloading')
     if (timer.current !== null) window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => {
-      timer.current = null
-      try {
-        // TODO: Export the users to an Excel file
-        finishFile('export')
-      } catch {
-        exportLock.current = false
-        setExportPhase('idle')
-        setNotice({ text: 'הייצוא נכשל', tone: 'error' })
-      }
-    }, 600)
+    try {
+      exportUsersExcel((people ?? []).map((person) => ({
+        name: person.name,
+        u_id: person.uId,
+        rank: person.rank,
+        qualifications: person.qualifications,
+        days: person.days ?? {},
+      })))
+      finishFile('export')
+    } catch {
+      exportLock.current = false
+      setExportPhase('idle')
+      setNotice({ text: 'הייצוא נכשל', tone: 'error' })
+    }
   }
 
   const confirmDelete = async () => {
@@ -172,7 +264,18 @@ export function Users() {
   const filePhase = (phase: FilePhase, idle: string) => (
     phase === 'downloading' ? 'מוריד' : phase === 'done' ? 'בוצע' : idle
   )
+  const chosen = people?.find((person) => selected.has(person.uId))
+  const editingUser = editing !== null && editing !== 'new'
   const actions: BarAction[] = [
+    {
+      key: 'add',
+      label: 'הוספה',
+      icon: faPlus,
+      tone: 'primary',
+      disabled: busy,
+      pressed: editing === 'new',
+      onClick: openCreate,
+    },
     {
       key: 'import',
       label: importPhase === 'downloading' ? 'מייבא' : importPhase === 'done' ? 'בוצע' : 'ייבוא',
@@ -188,6 +291,19 @@ export function Users() {
       },
     },
     {
+      key: 'select',
+      label: 'בחירה',
+      icon: faSquareCheck,
+      tone: 'primary',
+      disabled: busy,
+      pressed: selecting,
+      onClick: () => {
+        setNotice(null)
+        setDeleteStep(0)
+        setSelecting((current) => !current)
+      },
+    },
+    {
       key: 'export',
       label: filePhase(exportPhase, 'ייצוא'),
       icon: exportPhase === 'done' ? faCheck : exportPhase === 'downloading' ? faDownload : faFileExport,
@@ -198,25 +314,23 @@ export function Users() {
       onClick: startExport,
     },
     {
-      key: 'select',
-      label: 'בחירה',
-      icon: faSquareCheck,
-      tone: 'muted',
-      disabled: busy,
-      pressed: selecting,
+      key: 'edit',
+      label: 'עדכון',
+      icon: faPen,
+      tone: editingUser || selected.size === 1 ? 'primary' : 'muted',
+      disabled: busy || selected.size !== 1,
+      pressed: editingUser,
       onClick: () => {
-        setNotice(null)
-        setDeleteStep(0)
-        setSelected(new Set())
-        setSelecting((current) => !current)
+        if (!chosen || selected.size !== 1) return
+        openEdit(chosen)
       },
     },
     {
       key: 'delete',
-      label: pending ? 'מוחק...' : 'מחיקה',
+      label: pending && deleteStep > 0 ? 'מוחק...' : 'מחיקה',
       icon: faTrash,
       tone: 'danger',
-      disabled: !selecting || selected.size === 0 || busy,
+      disabled: selected.size === 0 || busy,
       pressed: deleteStep > 0,
       onClick: () => {
         setNotice(null)
@@ -238,7 +352,7 @@ export function Users() {
       {notice && <p className={`m-0 mb-2 px-2 text-center text-[11px] font-medium ${notice.tone === 'error' ? 'text-red-700' : 'text-emerald-800'}`}>{notice.text}</p>}
     </>
   )
-  useBarActions(people ? actions : [], barNotice, `${deleteStep}-${importPhase}-${exportPhase}-${pending}-${selecting}-${selected.size}-${notice?.text ?? ''}`)
+  useBarActions(people ? actions : [], barNotice, `${deleteStep}-${importPhase}-${exportPhase}-${pending}-${selecting}-${selected.size}-${editing === 'new'}-${editingUser}-${notice?.text ?? ''}`)
   if (!people) {
     return <p className="m-0 text-sm text-emerald-800">{message ?? 'טוען משתמשים...'}</p>
   }
@@ -252,16 +366,13 @@ export function Users() {
           ) : shown.length === 0 ? (
             <p className="m-0 text-sm text-emerald-800">אין תוצאות</p>
           ) : (
-            <ul className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
+            <ul className="grid min-h-0 flex-1 grid-cols-3 content-start items-start gap-3 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
               {shown.map((person) => (
                 <UserCard
                   key={person.uId}
                   person={person}
-                  selectable={selecting}
                   selected={selected.has(person.uId)}
-                  onToggle={() => toggleSelected(person.uId)}
-                  onChanged={load}
-                  onDeleted={() => dropUser(person.uId)}
+                  onSelect={() => choose(person.uId)}
                 />
               ))}
             </ul>
@@ -274,6 +385,62 @@ export function Users() {
         tabIndex={-1}
         onChange={(event) => { void onFile(event) }}
       />
+      {editing && (
+        <PopupComponent title={editing === 'new' ? 'הוספה' : 'עדכון'} onClose={() => { if (pending) return; setFormError(null); setEditing(null) }}>
+          <form onSubmit={(event) => { void save(event) }} className="flex flex-col gap-3">
+            <h2 className="m-0 text-base font-semibold text-emerald-950">{editing === 'new' ? 'הוספה' : 'עדכון'}</h2>
+            <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
+              שם
+              <input className={fieldClass} value={name} onChange={(event) => setName(event.target.value)} disabled={pending} />
+            </label>
+            <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
+              ת.ז
+              <input className={fieldClass} dir="ltr" value={uId} onChange={(event) => setUId(event.target.value)} disabled={pending || editing !== 'new'} />
+            </label>
+            <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
+              דרגה
+              <select className={fieldClass} value={rank} onChange={(event) => setRank(event.target.value as Rank | '')} disabled={pending}>
+                <option value="">ללא דרגה</option>
+                {RANKS.map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </label>
+            <fieldset className="flex flex-col gap-2 border-0 p-0">
+              <legend className="text-sm font-medium text-emerald-900">הכשרות</legend>
+              {catalog.length === 0 ? (
+                <p className="m-0 text-sm text-emerald-800">אין הכשרות</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {catalog.map((item) => (
+                    <button key={item} type="button" disabled={pending} onClick={() => toggleQualification(item)} className={choiceClass(qualifications.includes(item))}>
+                      {item}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </fieldset>
+            {Object.keys(days).length > 0 && (
+              <fieldset className="flex flex-col gap-2 border-0 p-0">
+                <legend className="text-sm font-medium text-emerald-900">ימים</legend>
+                <div className="flex max-h-48 flex-col gap-1 overflow-y-auto">
+                  {Object.keys(days).sort().map((day) => (
+                    <div key={day} className="flex items-center justify-between gap-2">
+                      <span className="text-sm text-emerald-950" dir="ltr">{showDate(day)}</span>
+                      <div className="flex gap-1">
+                        <button type="button" disabled={pending} onClick={() => setDay(day, 'miluim')} className={choiceClass(days[day] === 'miluim')}>מילואים</button>
+                        <button type="button" disabled={pending} onClick={() => setDay(day, 'home')} className={choiceClass(days[day] === 'home')}>בית</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            {formError && <p className="m-0 text-sm font-medium text-red-700">{formError}</p>}
+            <Button type="submit" disabled={pending || name.trim() === '' || (editing === 'new' && uId.trim() === '')}>
+              {pending ? 'שומר...' : 'שמירה'}
+            </Button>
+          </form>
+        </PopupComponent>
+      )}
     </div>
   )
 }

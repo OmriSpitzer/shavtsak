@@ -2,6 +2,7 @@ import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import CONFIG from './config.js';
+import { ensureAssignmentIndexes } from './db/assignments.ts';
 import { openConnection, shutdown } from './db/connect.ts';
 import { sendError } from './globals.ts';
 import userRoutes from './routes/userRoutes.tsx';
@@ -64,6 +65,7 @@ try {
 
   // Open MongoDB connection
   await openConnection(CONFIG.mongodbUri);
+  await ensureAssignmentIndexes();
   console.log('Connected to MongoDB');
   // Start the HTTP server
   server = app.listen(CONFIG.port, () => {

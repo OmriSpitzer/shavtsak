@@ -28,7 +28,9 @@ export type UserData = {
 // User row on the management list. Rank and qualifications feed the Excel sheet.
 export type DirectoryUser = UserData & {
     rank: Rank | null
+    rankColor: string | null
     qualifications: string[]
+    days: Record<string, DayStatus>
 }
 
 // Stored user. Rank and day status may be missing until they are set.
@@ -67,6 +69,7 @@ export type UserUpdate = {
     name: string
     rank: Rank | null
     qualifications: string[]
+    days: Record<string, DayStatus>
 }
 
 export type UserImportResult = {

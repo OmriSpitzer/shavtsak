@@ -24,22 +24,24 @@ export const runSchedule = async (): Promise<{ assignmentCount: number }> => {
   return { assignmentCount: 0 }
 }
 
-export const deleteSchedule = async (): Promise<void> => {
-  // TODO: Delete the schedule
-  return
+export const deleteSchedule = async (): Promise<ScheduleData> => {
+  return request<ScheduleData>('/schedule', { method: 'DELETE' })
 }
 
 export const createAssignment = async (jobId: string, day: string, memberId: string): Promise<ScheduleData> => {
-  // TODO: Create an assignment
-  return { slots: [], impact: { jobCount: 0, mean: 0, weight: 0, gap: 0 } }
+  return request<ScheduleData>(`/schedule/assignment/${encodeURIComponent(jobId)}`, {
+    method: 'POST',
+    body: JSON.stringify({ day, memberId }),
+  })
 }
 
 export const changeAssignment = async (id: string, memberId: string): Promise<ScheduleData> => {
-  // TODO: Change an assignment by id
-  return { slots: [], impact: { jobCount: 0, mean: 0, weight: 0, gap: 0 } }
+  return request<ScheduleData>(`/schedule/assignment/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ memberId }),
+  })
 }
 
 export const deleteAssignment = async (id: string): Promise<ScheduleData> => {
-  // TODO: Delete an assignment by id
-  return { slots: [], impact: { jobCount: 0, mean: 0, weight: 0, gap: 0 } }
+  return request<ScheduleData>(`/schedule/assignment/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

@@ -5,6 +5,7 @@ export type MilitaryRankDocument = {
   name: string
   rank: string
   rank_id: number
+  color: string
 };
 
 const militaryRanks = new Schema<MilitaryRankDocument>({
@@ -19,6 +20,7 @@ const militaryRanks = new Schema<MilitaryRankDocument>({
       message: 'rank_id must be an integer',
     },
   },
+  color: { type: String, trim: true, default: '' },
 }, { collection: 'militaryRanks' });
 
 export const MilitaryRanks = model<MilitaryRankDocument>('MilitaryRanks', militaryRanks);

@@ -1,16 +1,18 @@
-import { faCalendar, faPlus } from '@fortawesome/free-solid-svg-icons'
+import { faCalendar, faPen, faPlus, faSquareCheck, faTrash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   RANKS,
   WEEKDAYS,
   WEEKDAY_LABELS,
+  type JobRecord,
   type MissionRecord,
   type QualificationRecord,
   type Rank,
   type Weekday,
 } from '@shared/systemTypes.tsx'
-import { useBarActions } from './ActionBar.tsx'
+import { getFairnessTable } from '../../services/scheduleService.tsx'
+import { useBarActions, type BarAction } from './ActionBar.tsx'
 import { Button } from './ButtonComponent.tsx'
 import { JobCard } from './cards/JobCard.tsx'
 import { PopupComponent } from './PopupComponent.tsx'
@@ -65,12 +67,17 @@ function DateField({
 
 export function Jobs() {
   const [jobs, setJobs] = useState<MissionRecord[] | null>(null)
+  const [roles, setRoles] = useState<JobRecord[]>([])
   const [catalog, setCatalog] = useState<QualificationRecord[]>([])
   const [message, setMessage] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [editing, setEditing] = useState<MissionRecord | 'new' | null>(null)
-  const [removing, setRemoving] = useState<MissionRecord | null>(null)
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  const [infoId, setInfoId] = useState<string | null>(null)
+  const [deleteStep, setDeleteStep] = useState<0 | 1>(0)
   const [pending, setPending] = useState(false)
+  const [notice, setNotice] = useState<{ text: string, tone: 'ok' | 'error' } | null>(null)
   const [name, setName] = useState('')
   const [jobId, setJobId] = useState('')
   const [startDate, setStartDate] = useState('')
@@ -86,9 +93,14 @@ export function Jobs() {
 
   const load = useCallback(async () => {
     try {
-      const [nextJobs, nextCatalog] = await Promise.all([listJobs(), listQualifications()])
+      const [nextJobs, nextCatalog, nextRoles] = await Promise.all([
+        listJobs(),
+        listQualifications(),
+        getFairnessTable().then((table) => table.jobs).catch(() => [] as JobRecord[]),
+      ])
       setJobs(nextJobs)
       setCatalog(nextCatalog)
+      setRoles(nextRoles)
       setMessage(null)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'טעינת המשימות נכשלה')
@@ -117,7 +129,8 @@ export function Jobs() {
 
   const openCreate = () => {
     resetForm()
-    setRemoving(null)
+    setNotice(null)
+    setDeleteStep(0)
     setEditing('new')
   }
 
@@ -135,8 +148,25 @@ export function Jobs() {
     setQualifications([...job.qualifications])
     setRequireBreak(job.requireBreak)
     setFormError(null)
-    setRemoving(null)
+    setNotice(null)
+    setDeleteStep(0)
     setEditing(job)
+  }
+
+  const choose = (id: string) => {
+    setNotice(null)
+    setDeleteStep(0)
+    setInfoId((current) => current === id ? null : id)
+    if (selecting) {
+      const next = new Set(selected)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      if (editing && editing !== 'new' && (next.size !== 1 || !next.has(editing.id))) setEditing(null)
+      setSelected(next)
+      return
+    }
+    if (editing && editing !== 'new' && editing.id !== id) setEditing(null)
+    setSelected(new Set([id]))
   }
 
   const toggleWeekday = (day: Weekday) => {
@@ -215,29 +245,99 @@ export function Jobs() {
   }
 
   const confirmDelete = async () => {
-    if (!removing || pending) return
+    if (pending || selected.size === 0) return
+    const ids = (jobs ?? []).filter((job) => selected.has(job.id)).map((job) => job.id)
+    if (ids.length === 0) return
     setPending(true)
-    setFormError(null)
+    setNotice(null)
+    const removed: string[] = []
     try {
-      await deleteJob(removing.id)
-      setRemoving(null)
-      await load()
+      for (const id of ids) {
+        await deleteJob(id)
+        removed.push(id)
+      }
+      setDeleteStep(0)
+      setSelecting(false)
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'מחיקת המשימה נכשלה')
+      setNotice({ text: error instanceof Error ? error.message : 'המחיקה נכשלה', tone: 'error' })
     } finally {
+      setSelected((current) => {
+        const next = new Set(current)
+        for (const id of removed) next.delete(id)
+        return next
+      })
+      setInfoId((current) => current && removed.includes(current) ? null : current)
       setPending(false)
+      if (removed.length > 0) await load()
     }
   }
 
-  useBarActions(jobs ? [{
-    key: 'add',
-    label: 'הוספה',
-    icon: faPlus,
-    tone: 'primary',
-    disabled: pending,
-    pressed: editing === 'new',
-    onClick: openCreate,
-  }] : [], undefined, `${pending}-${editing === 'new'}`)
+  const deleteQuestion = selected.size === 1 ? 'למחוק משימה אחת?' : `למחוק ${selected.size} משימות?`
+  const chosen = jobs?.find((job) => selected.has(job.id))
+  const editingMission = editing !== null && editing !== 'new'
+  const actions: BarAction[] = [
+    {
+      key: 'add',
+      label: 'הוספה',
+      icon: faPlus,
+      tone: 'primary',
+      disabled: pending,
+      pressed: editing === 'new',
+      onClick: openCreate,
+    },
+    {
+      key: 'select',
+      label: 'בחירה',
+      icon: faSquareCheck,
+      tone: 'primary',
+      disabled: pending,
+      pressed: selecting,
+      onClick: () => {
+        setNotice(null)
+        setDeleteStep(0)
+        setSelecting((current) => !current)
+      },
+    },
+    {
+      key: 'edit',
+      label: 'עדכון',
+      icon: faPen,
+      tone: editingMission || selected.size === 1 ? 'primary' : 'muted',
+      disabled: pending || selected.size !== 1,
+      pressed: editingMission,
+      onClick: () => {
+        if (!chosen || selected.size !== 1) return
+        openEdit(chosen)
+      },
+    },
+    {
+      key: 'delete',
+      label: pending && deleteStep > 0 ? 'מוחק...' : 'מחיקה',
+      icon: faTrash,
+      tone: 'danger',
+      disabled: selected.size === 0 || pending,
+      pressed: deleteStep > 0,
+      onClick: () => {
+        setNotice(null)
+        setDeleteStep(1)
+      },
+    },
+  ]
+  const barNotice = (
+    <>
+      {deleteStep === 1 && selected.size > 0 && (
+        <div className="mb-2 flex flex-col gap-1 px-2 text-center">
+          <p className="m-0 text-[11px] text-emerald-900">{deleteQuestion}</p>
+          <div className="flex gap-2">
+            <button type="button" disabled={pending} onClick={() => { void confirmDelete() }} className="flex-1 rounded-xl bg-red-600 px-2 py-1.5 text-xs font-medium text-white disabled:opacity-50">{pending ? 'מוחק...' : 'אישור מחיקה'}</button>
+            <button type="button" disabled={pending} onClick={() => setDeleteStep(0)} className="flex-1 rounded-xl bg-stone-200 px-2 py-1.5 text-xs font-medium text-stone-700 disabled:opacity-50">ביטול</button>
+          </div>
+        </div>
+      )}
+      {notice && <p className={`m-0 mb-2 px-2 text-center text-[11px] font-medium ${notice.tone === 'error' ? 'text-red-700' : 'text-emerald-800'}`}>{notice.text}</p>}
+    </>
+  )
+  useBarActions(jobs ? actions : [], barNotice, `${pending}-${editing === 'new'}-${editing !== null}-${deleteStep}-${selecting}-${selected.size}-${notice?.text ?? ''}`)
 
   if (!jobs) {
     return <p className="m-0 text-sm text-emerald-800">{message ?? 'טוען משימות...'}</p>
@@ -250,9 +350,16 @@ export function Jobs() {
       {jobs.length === 0 ? (
         <p className="m-0 text-sm text-emerald-800">אין משימות</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid grid-cols-2 items-start gap-3">
           {jobs.map((job) => (
-            <JobCard key={job.id} job={job} onEdit={() => openEdit(job)} onDelete={() => { setEditing(null); setFormError(null); setRemoving(job) }} />
+            <JobCard
+              key={job.id}
+              job={job}
+              roleName={roles.find((role) => role.id === job.jobId)?.name ?? ''}
+              selected={selected.has(job.id)}
+              open={infoId === job.id}
+              onSelect={() => choose(job.id)}
+            />
           ))}
         </ul>
       )}
@@ -267,7 +374,10 @@ export function Jobs() {
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
             תפקיד
-            <input className={fieldClass} value={jobId} onChange={(event) => setJobId(event.target.value)} disabled={pending} />
+            <select className={fieldClass} value={jobId} onChange={(event) => setJobId(event.target.value)} disabled={pending}>
+              <option value="">בחירה</option>
+              {roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+            </select>
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
@@ -364,23 +474,6 @@ export function Jobs() {
             {pending ? 'שומר...' : 'שמירה'}
           </Button>
         </form>
-        </PopupComponent>
-      )}
-      {removing && (
-        <PopupComponent title="מחיקה" onClose={() => { if (pending) return; setFormError(null); setRemoving(null) }}>
-          <div className="flex flex-col gap-3">
-            <h2 className="m-0 text-base font-semibold text-emerald-950">מחיקה</h2>
-            <p className="m-0 text-sm text-emerald-900">למחוק את {removing.name}?</p>
-            {formError && <p className="m-0 text-xs font-medium text-red-700">{formError}</p>}
-            <div className="flex gap-2">
-              <Button type="button" variant="danger" className="flex-1" disabled={pending} onClick={() => { void confirmDelete() }}>
-                {pending ? 'מוחק...' : 'מחיקה'}
-              </Button>
-              <Button type="button" variant="muted" className="flex-1" disabled={pending} onClick={() => { setFormError(null); setRemoving(null) }}>
-                ביטול
-              </Button>
-            </div>
-          </div>
         </PopupComponent>
       )}
     </div>

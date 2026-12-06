@@ -65,7 +65,7 @@ Seed data and Excel samples are fictional. A person has no type.
 
 ### Rank
 
-Catalog order, low to high: חייל, מ״כ, סמל, מ״מ, רס״פ, מ״פ, סמ״פ, סמג״ד, מג״ד. A job's minimum and maximum use this order. Scheduling compares the catalog rank id, and more than one name can share that id. Screens show the Hebrew name.
+Catalog order, low to high: חייל, מ״כ, סמל, מ״מ, רס״פ, מ״פ, סמ״פ, סמג״ד, מג״ד. A job's minimum and maximum use this order. Scheduling compares the catalog rank id, and more than one name can share that id. Screens show the Hebrew name. Each rank stores a color, and ניהול משתמשים paints the rank with that color.
 
 ### Job
 
@@ -146,7 +146,9 @@ Indexes: unique military-rank Hebrew name, unique military-rank English name, un
 
 `api/db/scripts/run_seed.js` inserts every JSON file in `api/db/seed`. `api/db/scripts/empty_db.js` deletes the documents in every collection. `api/db/scripts/init_db.js` empties the database, then inserts the seeds.
 
-An assignment is done when a person has it and the current time is at or after its end. A shift whose end hour is at or before its start hour ends the next day. The operator can add one assignment from a job, change its assignee, or delete it. The job, day, and hours stay in place when the assignee changes. Empty seats are shown in blue.
+ניהול שיבוצים is a gantt that opens on today and tomorrow. Arrows move the window one day back or forward. Time runs left to right. A mission is a bar stretched across its hours, on a grey lane, with a small gap so neighboring missions stay separate. Overlapping missions stack downward. A mission with an assignee is light green. A mission with none is light red. The clicked mission uses a darker shade of that same color. A shift whose end hour is at or before its start hour continues into the next day. Grey lines mark the hours and sit under the bars. A red line marks the current time, and a black line marks midnight. A panel on the right lists the selected day's missions in those same colors, today until another day or mission is chosen. Choosing a mission opens a compact detail row under the name: hours, required members, rank, qualifications, weekdays, break, and assignees.
+
+An assignment is done when a person has it and the current time is at or after its end. The operator can add one assignment from a job. שינוי and מחיקה are available once a mission is selected. יצירת שיבוץ runs on the first click. Changing an assignee leaves the job, day, and hours in place. Empty seats are shown in blue.
 
 ## API
 
@@ -154,6 +156,7 @@ JSON over HTTP. Paths stay English. User-facing text is Hebrew. Errors return a 
 
 - Open the app and receive the unit payload: people, jobs, today's schedule, the next day's assignments, and טבלת צדק
 - People, Excel import, day status, jobs, the transition-hours option
+- Missions: `POST /api/missions` creates one, `PUT /api/missions/:id` updates one, and `DELETE /api/missions/:id` deletes one and its assignments. ניהול משימות uses these for הוספה, עדכון, and מחיקה
 - Schedule run for the next day, which refreshes טבלת צדק
 
 Excel import reads the first sheet. The header starts with `name`, `u_id`, and `rank`. Every later header cell is one qualification cell, so the header width sets how many qualification values a row can hold. Empty qualification cells are skipped. A new row becomes a person in ניהול משתמשים and gets a fairness row. A repeated `u_id` updates that person's name, rank, and qualifications, and leaves day status as it is. Rank and qualifications must already exist. An imported person is scheduled only after rank and day status exist.
@@ -165,8 +168,8 @@ The app is a Hebrew interface on any screen size. Direction is `rtl`, language i
 | Section | Role |
 | --- | --- |
 | ניהול שיבוצים | The schedule. Today's assignments are the baseline. The next day is what the last run filled |
-| ניהול משימות | Jobs the next day is filled from |
-| ניהול משתמשים | The people who are scheduled. Creating a person here adds their row on טבלת צדק |
+| ניהול משימות | Jobs the next day is filled from. Cards stay one size. A click selects one mission and shows its days, dates, and staffing in that card. בחירה selects several. עדכון needs one selection, and מחיקה needs any selection, the same rules and order as ניהול משתמשים |
+| ניהול משתמשים | The people who are scheduled. הוספה and עדכון edit name, id, rank, qualifications, and existing day status. מחיקה removes the person and their assignments. ייצוא downloads every person to משתמשים.xlsx. Creating a person here adds their row on טבלת צדק |
 | ניהול צדק | טבלת צדק, one row for every person in ניהול משתמשים |
 
 ראשי and השיבוץ שלי are not in the bar. יציאה is not in the bar. The shell opens on ניהול צדק.
