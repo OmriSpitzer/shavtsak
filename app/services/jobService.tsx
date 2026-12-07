@@ -1,4 +1,4 @@
-import { type MissionRecord, type QualificationRecord } from '@shared/systemTypes.tsx'
+import { type MissionRecord, type QualificationRecord, type RankRecord } from '@shared/systemTypes.tsx'
 import { request } from './api.ts'
 
 // List all missions. No sign-in is required.
@@ -9,6 +9,11 @@ export const listJobs = (): Promise<MissionRecord[]> => {
 // List all qualifications. No sign-in is required.
 export const listQualifications = (): Promise<QualificationRecord[]> => {
   return request<QualificationRecord[]>('/qualifications')
+}
+
+// List all military ranks. No sign-in is required.
+export const listRanks = (): Promise<RankRecord[]> => {
+  return request<RankRecord[]>('/ranks')
 }
 
 // Create a new job

@@ -56,7 +56,7 @@ Any screen size opens the app. A wide viewport does not set an error and does no
 Created and edited in ניהול משתמשים. Each person is scheduled and has one row on טבלת צדק.
 
 - Hebrew name
-- `u_id`, unique
+- `name`, unique
 - Rank
 - Achieved qualifications
 - For each day in the period, a status of home (בית) or miluim (מילואים)
@@ -65,7 +65,7 @@ Seed data and Excel samples are fictional. A person has no type.
 
 ### Rank
 
-Catalog order, low to high: חייל, מ״כ, סמל, מ״מ, רס״פ, מ״פ, סמ״פ, סמג״ד, מג״ד. A job's minimum and maximum use this order. Scheduling compares the catalog rank id, and more than one name can share that id. Screens show the Hebrew name. Each rank stores a color, and ניהול משתמשים paints the rank with that color.
+Catalog order, low to high: חייל, מפקד, סמל, מ״מ, רס״פ, מ״פ, סמ״פ, סמג״ד, מג״ד. A job's minimum and maximum use this order. Scheduling compares the catalog rank id, and more than one name can share that id. Screens show the Hebrew name. Each rank stores a color, and ניהול משתמשים paints the rank with that color.
 
 ### Job
 
@@ -135,14 +135,14 @@ The assignment weight does not pull a person ahead of someone further below the 
 | --- | --- |
 | `militaryRanks` | Hebrew name, English name, numeric `rank_id`. MongoDB assigns the id. Several ranks can share one `rank_id` |
 | `qualifications` | Hebrew name and English name. MongoDB assigns the id. Both names are unique |
-| `users` | Name, `u_id`, rank, qualifications, day status |
+| `users` | Unique name, rank, qualifications, day status |
 | `jobs` | Hebrew name. Fairness counts this. Seed includes שמירה and מטבח |
 | `missions` | Job id, start date, end date, weekdays, required members, start hour, end hour, min rank, max rank, qualifications, require break |
 | `transitionHours` | Schedule start and end dates, home maximum work time, miluim minimum work time |
 | `assignments` | Person, job, day, slot, eligibility snapshot (weight defaults to 1), done |
 | `fairness` | One row per person in `users`: job count, mean, weight, gap from the mean |
 
-Indexes: unique military-rank Hebrew name, unique military-rank English name, unique qualification Hebrew name, unique qualification English name, unique `u_id`, unique assignment key of job + day + slot, unique fairness row per person.
+Indexes: unique military-rank Hebrew name, unique military-rank English name, unique qualification Hebrew name, unique qualification English name, unique user name, unique assignment key of job + day + slot, unique fairness row per person.
 
 `api/db/scripts/run_seed.js` inserts every JSON file in `api/db/seed`. `api/db/scripts/empty_db.js` deletes the documents in every collection. `api/db/scripts/init_db.js` empties the database, then inserts the seeds.
 
@@ -159,7 +159,7 @@ JSON over HTTP. Paths stay English. User-facing text is Hebrew. Errors return a 
 - Missions: `POST /api/missions` creates one, `PUT /api/missions/:id` updates one, and `DELETE /api/missions/:id` deletes one and its assignments. ניהול משימות uses these for הוספה, עדכון, and מחיקה
 - Schedule run for the next day, which refreshes טבלת צדק
 
-Excel import reads the first sheet. The header starts with `name`, `u_id`, and `rank`. Every later header cell is one qualification cell, so the header width sets how many qualification values a row can hold. Empty qualification cells are skipped. A new row becomes a person in ניהול משתמשים and gets a fairness row. A repeated `u_id` updates that person's name, rank, and qualifications, and leaves day status as it is. Rank and qualifications must already exist. An imported person is scheduled only after rank and day status exist.
+Excel import reads `import_users.xlsx`. The header starts with חייל and תפקיד. Every later header cell is one job from the jobs catalog. A cell with `v` or `V` means that person holds that job, and those names are stored as their qualifications. Empty job cells are skipped. A new name becomes a person in ניהול משתמשים. A repeated name updates that person's rank and jobs, and leaves day status as it is. Rank and jobs must already exist.
 
 ## App
 
@@ -169,7 +169,7 @@ The app is a Hebrew interface on any screen size. Direction is `rtl`, language i
 | --- | --- |
 | ניהול שיבוצים | The schedule. Today's assignments are the baseline. The next day is what the last run filled |
 | ניהול משימות | Jobs the next day is filled from. Cards stay one size. A click selects one mission and shows its days, dates, and staffing in that card. בחירה selects several. עדכון needs one selection, and מחיקה needs any selection, the same rules and order as ניהול משתמשים |
-| ניהול משתמשים | The people who are scheduled. הוספה and עדכון edit name, id, rank, qualifications, and existing day status. מחיקה removes the person and their assignments. ייצוא downloads every person to משתמשים.xlsx. Creating a person here adds their row on טבלת צדק |
+| ניהול משתמשים | The people who are scheduled. הוספה and עדכון edit name, id, rank, qualifications, and existing day status. מחיקה removes the person and their assignments. ייצוא sits beside the search and downloads every person to משתמשים.xlsx. דוח 1 sits beside it. It is red until every person's status timestamp falls on the server's current day, and green when they do. Choosing it reads a דוח 1 sheet and updates status for people who already exist, then stores that server time. Each card shows today on the left of the header, and tomorrow and the day after to the left of the id. Only today's status has a faint background. Under the search, a small line shows when those statuses were last updated, as day/month hour:minute. Creating a person here adds their row on טבלת צדק |
 | ניהול צדק | טבלת צדק, one row for every person in ניהול משתמשים |
 
 ראשי and השיבוץ שלי are not in the bar. יציאה is not in the bar. The shell opens on ניהול צדק.

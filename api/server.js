@@ -9,6 +9,7 @@ import userRoutes from './routes/userRoutes.tsx';
 import scheduleRoutes from './routes/scheduleRoutes.tsx';
 import missionRoutes from './routes/missionRoutes.tsx';
 import qualificationRoutes from './routes/qualificationRoutes.tsx';
+import rankRoutes from './routes/rankRoutes.tsx';
 
 // Create the express app
 const app = express();
@@ -22,6 +23,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/schedule', scheduleRoutes);
 app.use('/api/missions', missionRoutes);
 app.use('/api/qualifications', qualificationRoutes);
+app.use('/api/ranks', rankRoutes);
 
 // Production mode
 if (CONFIG.isProduction) {

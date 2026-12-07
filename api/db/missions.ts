@@ -1,5 +1,5 @@
 import { Schema, model } from 'mongoose';
-import { RANKS, WEEKDAYS, type MissionRecord, type Rank, type Weekday } from '../../shared/systemTypes.tsx';
+import { WEEKDAYS, type MissionRecord, type Weekday } from '../../shared/systemTypes.tsx';
 
 // weekdays use the local calendar: 0 is Sunday and 6 is Saturday.
 // An end hour at or before the start hour finishes the next day.
@@ -12,8 +12,8 @@ export type MissionDocument = {
   requiredMembers: number
   startHour: string
   endHour: string
-  minRank: Rank
-  maxRank: Rank
+  minRank: string
+  maxRank: string
   qualifications: string[]
   requireBreak: boolean
 };
@@ -29,8 +29,8 @@ export class Mission {
   readonly requiredMembers: number;
   readonly startHour: string;
   readonly endHour: string;
-  readonly minRank: Rank;
-  readonly maxRank: Rank;
+  readonly minRank: string;
+  readonly maxRank: string;
   readonly qualifications: string[];
   readonly requireBreak: boolean;
 
@@ -62,7 +62,6 @@ export class Mission {
     if (typeof requiredMembers !== 'number' || !Number.isInteger(requiredMembers) || requiredMembers < 1) throw new TypeError('mission is invalid');
     if (!this.isClock(data.startHour) || !this.isClock(data.endHour)) throw new TypeError('mission is invalid');
     if (!this.isRank(data.minRank) || !this.isRank(data.maxRank)) throw new TypeError('mission is invalid');
-    if (RANKS.indexOf(data.minRank) > RANKS.indexOf(data.maxRank)) throw new TypeError('mission is invalid');
     if (!Array.isArray(data.qualifications) || data.qualifications.some((item) => typeof item !== 'string')) throw new TypeError('mission is invalid');
     if (data.requireBreak !== undefined && typeof data.requireBreak !== 'boolean') throw new TypeError('mission is invalid');
     this.id = data._id == null ? '' : String(data._id);
@@ -74,8 +73,8 @@ export class Mission {
     this.requiredMembers = requiredMembers;
     this.startHour = data.startHour;
     this.endHour = data.endHour;
-    this.minRank = data.minRank;
-    this.maxRank = data.maxRank;
+    this.minRank = data.minRank.trim();
+    this.maxRank = data.maxRank.trim();
     this.qualifications = [...new Set(data.qualifications.map((item) => item.trim()).filter((item) => item !== ''))];
     this.requireBreak = data.requireBreak ?? true;
   }
@@ -123,8 +122,8 @@ export class Mission {
 
   private static readonly quarterMinutes = new Set([0, 15, 30, 45]);
 
-  private isRank(value: unknown): value is Rank {
-    return typeof value === 'string' && (RANKS as readonly string[]).includes(value);
+  private isRank(value: unknown): value is string {
+    return typeof value === 'string' && value.trim() !== '';
   }
 
   private isWeekday(value: unknown): value is Weekday {
@@ -160,8 +159,8 @@ const missions = new Schema<MissionDocument>({
   requiredMembers: { type: Number, required: true },
   startHour: { type: String, required: true },
   endHour: { type: String, required: true },
-  minRank: { type: String, required: true, enum: [...RANKS] },
-  maxRank: { type: String, required: true, enum: [...RANKS] },
+  minRank: { type: String, required: true },
+  maxRank: { type: String, required: true },
   qualifications: { type: [String], default: [] },
   requireBreak: { type: Boolean, default: true },
 }, { collection: 'missions' });

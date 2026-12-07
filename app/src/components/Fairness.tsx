@@ -14,7 +14,7 @@ type ExportPhase = 'idle' | 'downloading' | 'done'
 function matchesQuery(row: FairnessTable['rows'][number], query: string): boolean {
   const needle = query.trim()
   if (needle === '') return true
-  return row.name.includes(needle) || row.uId.includes(needle)
+  return row.name.includes(needle)
 }
 
 export function Fairness() {
@@ -50,7 +50,7 @@ export function Fairness() {
     setExportPhase('downloading')
     void (async () => {
       try {
-        const [roster, missions, schedule] = await Promise.all([listUsers(), listJobs(), getSchedule()])
+        const [directory, missions, schedule] = await Promise.all([listUsers(), listJobs(), getSchedule()])
         const counts = new Map<string, number>()
         for (const slot of schedule.slots) {
           if (!slot.memberId || !slot.jobId) continue
@@ -58,10 +58,10 @@ export function Fairness() {
           counts.set(key, (counts.get(key) ?? 0) + 1)
         }
         exportFairnessExcel(
-          roster.map((person) => ({
+          directory.users.map((person) => ({
             name: person.name,
             rank: person.rank,
-            counts: Object.fromEntries(missions.map((mission) => [mission.id, counts.get(`${person.uId}\0${mission.id}`) ?? 0])),
+            counts: Object.fromEntries(missions.map((mission) => [mission.id, counts.get(`${person.name}\0${mission.id}`) ?? 0])),
           })),
           missions.map((mission) => ({
             id: mission.id,
@@ -123,7 +123,7 @@ export function Fairness() {
             </thead>
             <tbody>
               {shown.map((row) => (
-                <tr key={row.uId}>
+                <tr key={row.name}>
                   <th className="sticky right-0 z-10 border-t border-emerald-100 bg-white px-3 py-2 text-right font-semibold text-emerald-950">{row.name}</th>
                   {row.counts.map((count, index) => (
                     <td key={table.jobs[index]?.id ?? index} className="border-t border-emerald-100 px-3 py-2 text-center text-emerald-950">{count}</td>

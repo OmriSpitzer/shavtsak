@@ -1,9 +1,13 @@
 // Catalog names, low to high. Several names share one rank id. Compare this order on a job.
-export const RANKS = ['חייל', 'מ״כ', 'סמל', 'מ״מ', 'רס״פ', 'מ״פ', 'סמ״פ', 'סמג״ד', 'מג״ד'] as const
+export const RANKS = ['חייל', 'מפקד', 'סמל', 'מ״מ', 'רס״פ', 'מ״פ', 'סמ״פ', 'סמג״ד', 'מג״ד'] as const
 export type Rank = (typeof RANKS)[number]
 
 // Home or miluim for one day in the period
 export type DayStatus = 'home' | 'miluim'
+
+// Attendance for today. Tomorrow and the day after can also be leaving or returning.
+export type TodayStatus = 'home' | 'miluim'
+export type LaterStatus = TodayStatus | 'go' | 'return'
 
 // Error Data
 export type ErrorData = {
@@ -21,22 +25,32 @@ export type ApiErrorBody = {
 // User Data
 export type UserData = {
     name: string
-    uId: string
     authenticationId: string
 }
 
 // User row on the management list. Rank and qualifications feed the Excel sheet.
 export type DirectoryUser = UserData & {
-    rank: Rank | null
+    rank: string | null
     rankColor: string | null
     qualifications: string[]
     days: Record<string, DayStatus>
+    status: TodayStatus
+    statusTomorrow: LaterStatus
+    statusTomorrowHours: number
+    statusDayAfter: LaterStatus
+    statusDayAfterHours: number
+}
+
+// People on ניהול משתמשים, plus whether status timestamps are current on the server.
+export type UserDirectory = {
+    users: DirectoryUser[]
+    statusCurrent: boolean
+    statusUpdatedAt: string | null
 }
 
 // Stored user. Rank and day status may be missing until they are set.
 export type UserRecord = {
     name: string
-    uId: string
     rank: Rank | null
     qualifications: string[]
     days: Record<string, DayStatus>
@@ -52,7 +66,6 @@ export type ManagedAssignment = {
 
 export type ManagedUser = {
     name: string
-    uId: string
     rank: Rank | null
     qualifications: string[]
     unitDays: number
@@ -67,13 +80,17 @@ export type DayCounts = {
 
 export type UserUpdate = {
     name: string
-    rank: Rank | null
+    rank: string | null
     qualifications: string[]
     days: Record<string, DayStatus>
 }
 
 export type UserImportResult = {
     created: number
+    updated: number
+}
+
+export type StatusImportResult = {
     updated: number
 }
 
@@ -176,10 +193,18 @@ export type MissionRecord = {
     requiredMembers: number
     startHour: string
     endHour: string
-    minRank: Rank
-    maxRank: Rank
+    minRank: string
+    maxRank: string
     qualifications: string[]
     requireBreak: boolean
+}
+
+// Military rank row from the catalog.
+export type RankRecord = {
+    id: string
+    name: string
+    rankId: number
+    color: string | null
 }
 
 // Schedule window the algorithm uses. Work times are clock times, not dates.
@@ -247,7 +272,6 @@ export type Impact = {
 }
 
 export type UserImpact = Impact & {
-    uId: string
     name: string
 }
 
@@ -255,7 +279,6 @@ export type UserImpact = Impact & {
 export type FairnessTable = {
     jobs: { id: string, name: string }[]
     rows: {
-        uId: string
         name: string
         counts: number[]
     }[]

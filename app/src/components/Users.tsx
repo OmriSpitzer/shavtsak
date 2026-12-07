@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { faCheck, faDownload, faFileExport, faFileImport, faPen, faPlus, faSquareCheck, faTrash } from '@fortawesome/free-solid-svg-icons'
-import { exportUsersExcel } from '@shared/excelFuncs.ts'
-import { RANKS, type DayStatus, type DirectoryUser, type Rank } from '@shared/systemTypes.tsx'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { exportUsersExcel, readFirstSheet } from '@shared/excelFuncs.ts'
+import { RANKS, type DayStatus, type DirectoryUser } from '@shared/systemTypes.tsx'
 
 import { listQualifications } from '../../services/jobService.tsx'
-import { createUser, deleteUser, importUsers, listUsers, updateUser } from '../../services/userService.tsx'
+import { createUser, deleteUser, importStatuses, importUsers, listUsers, updateUser } from '../../services/userService.tsx'
 import { useBarActions, type BarAction } from './ActionBar.tsx'
 import { Button } from './ButtonComponent.tsx'
 import { UserCard } from './cards/UserCard.tsx'
@@ -15,6 +16,14 @@ const fieldClass = 'rounded-2xl border border-emerald-200 bg-white px-4 py-3 tex
 
 function choiceClass(selected: boolean): string {
   return `rounded-2xl border px-3 py-2 text-sm font-medium transition ${selected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-white text-emerald-900'}`
+}
+
+function formatUpdatedAt(value: string): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const hour = String(date.getHours()).padStart(2, '0')
+  const minute = String(date.getMinutes()).padStart(2, '0')
+  return `${date.getDate()}/${date.getMonth() + 1} ${hour}:${minute}`
 }
 
 function showDate(value: string): string {
@@ -28,7 +37,7 @@ type FilePhase = 'idle' | 'downloading' | 'done'
 function matchesQuery(person: DirectoryUser, query: string) {
   const needle = query.trim()
   if (needle === '') return true
-  return [person.name, person.uId].some((field) => field.includes(needle))
+  return person.name.includes(needle)
 }
 
 function qualificationColumns(people: DirectoryUser[], catalog: string[]): string[] {
@@ -52,8 +61,7 @@ export function Users() {
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   const [editing, setEditing] = useState<DirectoryUser | 'new' | null>(null)
   const [name, setName] = useState('')
-  const [uId, setUId] = useState('')
-  const [rank, setRank] = useState<Rank | ''>('')
+  const [rank, setRank] = useState('')
   const [qualifications, setQualifications] = useState<string[]>([])
   const [days, setDays] = useState<Record<string, DayStatus>>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -61,15 +69,23 @@ export function Users() {
   const [pending, setPending] = useState(false)
   const [importPhase, setImportPhase] = useState<FilePhase>('idle')
   const [exportPhase, setExportPhase] = useState<FilePhase>('idle')
+  const [statusCurrent, setStatusCurrent] = useState(false)
+  const [statusUpdatedAt, setStatusUpdatedAt] = useState<string | null>(null)
+  const [statusPhase, setStatusPhase] = useState<FilePhase>('idle')
   const [notice, setNotice] = useState<{ text: string, tone: 'ok' | 'error' } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const statusFileRef = useRef<HTMLInputElement>(null)
   const exportLock = useRef(false)
+  const statusLock = useRef(false)
   const timer = useRef<number | null>(null)
+  const statusTimer = useRef<number | null>(null)
 
   const load = useCallback(async () => {
     try {
-      const [nextPeople, nextCatalog] = await Promise.all([listUsers(), listQualifications()])
-      setPeople(nextPeople)
+      const [directory, nextCatalog] = await Promise.all([listUsers(), listQualifications()])
+      setPeople(directory.users)
+      setStatusCurrent(directory.statusCurrent)
+      setStatusUpdatedAt(directory.statusUpdatedAt)
       setCatalog(nextCatalog.map((item) => item.name))
       setMessage(null)
     } catch (error) {
@@ -83,6 +99,7 @@ export function Users() {
 
   useEffect(() => () => {
     if (timer.current !== null) window.clearTimeout(timer.current)
+    if (statusTimer.current !== null) window.clearTimeout(statusTimer.current)
   }, [])
 
   const finishFile = (kind: 'import' | 'export') => {
@@ -106,11 +123,7 @@ export function Users() {
     exportLock.current = false
     setImportPhase('downloading')
     try {
-      // TODO: Upload the Excel file
-      const tables: readonly string[][][] = []
-      const rows = tables[0]
-      if (!rows || rows.length === 0) throw new Error('הקובץ אינו תקין')
-      const result = await importUsers(rows)
+      const result = await importUsers(await readFirstSheet(file))
       setNotice({ text: `נוספו ${result.created} · עודכנו ${result.updated}`, tone: 'ok' })
       finishFile('import')
       await load()
@@ -121,27 +134,59 @@ export function Users() {
   }
 
   const shown = people?.filter((person) => matchesQuery(person, query)) ?? []
-  const busy = pending || importPhase === 'downloading' || exportPhase === 'downloading'
+  const busy = pending || importPhase === 'downloading' || exportPhase === 'downloading' || statusPhase === 'downloading'
   const deleteQuestion = selected.size === 1 ? 'למחוק משתמש אחד?' : `למחוק ${selected.size} משתמשים?`
 
-  const choose = (uId: string) => {
+  const startStatusImport = () => {
+    if (statusLock.current || busy) return
+    setNotice(null)
+    setDeleteStep(0)
+    statusFileRef.current?.click()
+  }
+
+  const onStatusFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || statusLock.current || statusPhase === 'downloading') return
+    statusLock.current = true
+    setNotice(null)
+    setDeleteStep(0)
+    setStatusPhase('downloading')
+    try {
+      const result = await importStatuses(await readFirstSheet(file))
+      await load()
+      setNotice({ text: `עודכנו ${result.updated}`, tone: 'ok' })
+      setStatusPhase('done')
+      if (statusTimer.current !== null) window.clearTimeout(statusTimer.current)
+      statusTimer.current = window.setTimeout(() => {
+        statusTimer.current = null
+        statusLock.current = false
+        setStatusPhase('idle')
+      }, 900)
+    } catch (error) {
+      statusLock.current = false
+      setStatusPhase('idle')
+      setNotice({ text: error instanceof Error ? error.message : 'הייבוא נכשל', tone: 'error' })
+    }
+  }
+
+  const choose = (personName: string) => {
     setNotice(null)
     setDeleteStep(0)
     if (selecting) {
       const next = new Set(selected)
-      if (next.has(uId)) next.delete(uId)
-      else next.add(uId)
-      if (editing && editing !== 'new' && (next.size !== 1 || !next.has(editing.uId))) setEditing(null)
+      if (next.has(personName)) next.delete(personName)
+      else next.add(personName)
+      if (editing && editing !== 'new' && (next.size !== 1 || !next.has(editing.name))) setEditing(null)
       setSelected(next)
       return
     }
-    if (editing && editing !== 'new' && editing.uId !== uId) setEditing(null)
-    setSelected(new Set([uId]))
+    if (editing && editing !== 'new' && editing.name !== personName) setEditing(null)
+    setSelected(new Set([personName]))
   }
 
   const clearForm = () => {
     setName('')
-    setUId('')
     setRank('')
     setQualifications([])
     setDays({})
@@ -157,7 +202,6 @@ export function Users() {
 
   const openEdit = (person: DirectoryUser) => {
     setName(person.name)
-    setUId(person.uId)
     setRank(person.rank ?? '')
     setQualifications([...person.qualifications])
     setDays({ ...(person.days ?? {}) })
@@ -186,10 +230,6 @@ export function Users() {
       setFormError('שם חסר')
       return
     }
-    if (editing === 'new' && uId.trim() === '') {
-      setFormError('ת.ז חסרה')
-      return
-    }
     const update = {
       name: name.trim(),
       rank: rank === '' ? null : rank,
@@ -199,8 +239,8 @@ export function Users() {
     setPending(true)
     setFormError(null)
     try {
-      if (editing === 'new') await createUser({ ...update, uId: uId.trim() })
-      else await updateUser(editing.uId, update)
+      if (editing === 'new') await createUser(update)
+      else await updateUser(editing.name, update)
       setEditing(null)
       await load()
     } catch (error) {
@@ -221,7 +261,6 @@ export function Users() {
     try {
       exportUsersExcel((people ?? []).map((person) => ({
         name: person.name,
-        u_id: person.uId,
         rank: person.rank,
         qualifications: person.qualifications,
         days: person.days ?? {},
@@ -236,15 +275,15 @@ export function Users() {
 
   const confirmDelete = async () => {
     if (pending || selected.size === 0) return
-    const ids = (people ?? []).filter((person) => selected.has(person.uId)).map((person) => person.uId)
-    if (ids.length === 0) return
+    const names = (people ?? []).filter((person) => selected.has(person.name)).map((person) => person.name)
+    if (names.length === 0) return
     setPending(true)
     setNotice(null)
     const removed: string[] = []
     try {
-      for (const uId of ids) {
-        await deleteUser(uId)
-        removed.push(uId)
+      for (const personName of names) {
+        await deleteUser(personName)
+        removed.push(personName)
       }
       setDeleteStep(0)
       setSelecting(false)
@@ -253,7 +292,7 @@ export function Users() {
     } finally {
       setSelected((current) => {
         const next = new Set(current)
-        for (const uId of removed) next.delete(uId)
+        for (const personName of removed) next.delete(personName)
         return next
       })
       setPending(false)
@@ -264,7 +303,7 @@ export function Users() {
   const filePhase = (phase: FilePhase, idle: string) => (
     phase === 'downloading' ? 'מוריד' : phase === 'done' ? 'בוצע' : idle
   )
-  const chosen = people?.find((person) => selected.has(person.uId))
+  const chosen = people?.find((person) => selected.has(person.name))
   const editingUser = editing !== null && editing !== 'new'
   const actions: BarAction[] = [
     {
@@ -302,16 +341,6 @@ export function Users() {
         setDeleteStep(0)
         setSelecting((current) => !current)
       },
-    },
-    {
-      key: 'export',
-      label: filePhase(exportPhase, 'ייצוא'),
-      icon: exportPhase === 'done' ? faCheck : exportPhase === 'downloading' ? faDownload : faFileExport,
-      tone: 'primary',
-      disabled: busy,
-      pressed: exportPhase !== 'idle',
-      busy: exportPhase === 'downloading',
-      onClick: startExport,
     },
     {
       key: 'edit',
@@ -352,14 +381,41 @@ export function Users() {
       {notice && <p className={`m-0 mb-2 px-2 text-center text-[11px] font-medium ${notice.tone === 'error' ? 'text-red-700' : 'text-emerald-800'}`}>{notice.text}</p>}
     </>
   )
-  useBarActions(people ? actions : [], barNotice, `${deleteStep}-${importPhase}-${exportPhase}-${pending}-${selecting}-${selected.size}-${editing === 'new'}-${editingUser}-${notice?.text ?? ''}`)
+  useBarActions(people ? actions : [], barNotice, `${deleteStep}-${importPhase}-${exportPhase}-${statusPhase}-${pending}-${selecting}-${selected.size}-${editing === 'new'}-${editingUser}-${notice?.text ?? ''}`)
   if (!people) {
     return <p className="m-0 text-sm text-emerald-800">{message ?? 'טוען משתמשים...'}</p>
   }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-          <SearchBar value={query} onChange={setQuery} />
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <SearchBar value={query} onChange={setQuery} />
+            </div>
+            <button
+              type="button"
+              aria-label={filePhase(exportPhase, 'ייצוא')}
+              aria-busy={exportPhase === 'downloading'}
+              disabled={busy}
+              onClick={startExport}
+              className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 disabled:opacity-40"
+            >
+              <FontAwesomeIcon icon={exportPhase === 'done' ? faCheck : exportPhase === 'downloading' ? faDownload : faFileExport} className="text-lg" />
+            </button>
+            <button
+              type="button"
+              aria-label={statusPhase === 'downloading' ? 'מייבא' : statusPhase === 'done' ? 'בוצע' : 'ייבוא דוח 1'}
+              aria-busy={statusPhase === 'downloading'}
+              disabled={statusPhase === 'downloading' || busy}
+              onClick={startStatusImport}
+              className={`flex h-12 shrink-0 items-center justify-center rounded-2xl px-3 text-sm font-medium text-white disabled:opacity-40 ${statusCurrent ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'}`}
+            >
+              {statusPhase === 'done' ? <FontAwesomeIcon icon={faCheck} className="text-lg" /> : statusPhase === 'downloading' ? <FontAwesomeIcon icon={faDownload} className="text-lg" /> : 'דוח 1'}
+            </button>
+          </div>
+          {statusUpdatedAt && formatUpdatedAt(statusUpdatedAt) !== '' && (
+            <p className="m-0 -mt-2 text-xs text-emerald-700">עודכן ב־<span dir="ltr">{formatUpdatedAt(statusUpdatedAt)}</span></p>
+          )}
           {message && <p className="m-0 shrink-0 text-sm font-medium text-red-700">{message}</p>}
           {people.length === 0 ? (
             <p className="m-0 text-sm text-emerald-800">אין משתמשים</p>
@@ -369,10 +425,10 @@ export function Users() {
             <ul className="grid min-h-0 flex-1 grid-cols-3 content-start items-start gap-3 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
               {shown.map((person) => (
                 <UserCard
-                  key={person.uId}
+                  key={person.name}
                   person={person}
-                  selected={selected.has(person.uId)}
-                  onSelect={() => choose(person.uId)}
+                  selected={selected.has(person.name)}
+                  onSelect={() => choose(person.name)}
                 />
               ))}
             </ul>
@@ -385,6 +441,14 @@ export function Users() {
         tabIndex={-1}
         onChange={(event) => { void onFile(event) }}
       />
+      <input
+        ref={statusFileRef}
+        type="file"
+        accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(event) => { void onStatusFile(event) }}
+      />
       {editing && (
         <PopupComponent title={editing === 'new' ? 'הוספה' : 'עדכון'} onClose={() => { if (pending) return; setFormError(null); setEditing(null) }}>
           <form onSubmit={(event) => { void save(event) }} className="flex flex-col gap-3">
@@ -394,12 +458,8 @@ export function Users() {
               <input className={fieldClass} value={name} onChange={(event) => setName(event.target.value)} disabled={pending} />
             </label>
             <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
-              ת.ז
-              <input className={fieldClass} dir="ltr" value={uId} onChange={(event) => setUId(event.target.value)} disabled={pending || editing !== 'new'} />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
               דרגה
-              <select className={fieldClass} value={rank} onChange={(event) => setRank(event.target.value as Rank | '')} disabled={pending}>
+              <select className={fieldClass} value={rank} onChange={(event) => setRank(event.target.value)} disabled={pending}>
                 <option value="">ללא דרגה</option>
                 {RANKS.map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
@@ -435,7 +495,7 @@ export function Users() {
               </fieldset>
             )}
             {formError && <p className="m-0 text-sm font-medium text-red-700">{formError}</p>}
-            <Button type="submit" disabled={pending || name.trim() === '' || (editing === 'new' && uId.trim() === '')}>
+            <Button type="submit" disabled={pending || name.trim() === ''}>
               {pending ? 'שומר...' : 'שמירה'}
             </Button>
           </form>

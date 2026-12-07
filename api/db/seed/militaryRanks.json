@@ -8,58 +8,23 @@
   },
   {
     "_id": "674e00000000000000000002",
-    "name": "מ״כ",
+    "name": "מפקד",
     "rank": "squad commander",
-    "rank_id": 1,
+    "rank_id": 2,
     "color": "#86efac"
   },
   {
     "_id": "674e00000000000000000003",
     "name": "סמל",
     "rank": "sergeant",
-    "rank_id": 2,
+    "rank_id": 3,
     "color": "#fde047"
   },
   {
     "_id": "674e00000000000000000004",
     "name": "מ״מ",
     "rank": "platoon commander",
-    "rank_id": 2,
+    "rank_id": 4,
     "color": "#c4b5fd"
-  },
-  {
-    "_id": "674e00000000000000000005",
-    "name": "רס״פ",
-    "rank": "company sergeant",
-    "rank_id": 3,
-    "color": "#fdba74"
-  },
-  {
-    "_id": "674e00000000000000000006",
-    "name": "מ״פ",
-    "rank": "company commander",
-    "rank_id": 3,
-    "color": "#f9a8d4"
-  },
-  {
-    "_id": "674e00000000000000000007",
-    "name": "סמ״פ",
-    "rank": "co-company commander",
-    "rank_id": 3,
-    "color": "#5eead4"
-  },
-  {
-    "_id": "674e00000000000000000008",
-    "name": "סמג״ד",
-    "rank": "co-battalion commander",
-    "rank_id": 4,
-    "color": "#fca5a5"
-  },
-  {
-    "_id": "674e00000000000000000009",
-    "name": "מג״ד",
-    "rank": "battalion commander",
-    "rank_id": 4,
-    "color": "#a5b4fc"
   }
 ]

@@ -2,22 +2,14 @@
   {
     "_id": "674c00000000000000000001",
     "name": "שמירה ש״ג - בוקר",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
     "requiredMembers": 1,
-    "startHour": "08:00",
-    "endHour": "12:00",
+    "startHour": "06:00",
+    "endHour": "10:00",
     "minRank": "חייל",
-    "maxRank": "מ״כ",
+    "maxRank": "חייל",
     "requireBreak": true,
     "qualifications": [
       "שמירה"
@@ -27,22 +19,14 @@
   {
     "_id": "674c00000000000000000002",
     "name": "שמירה ש״ג - צהריים",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],  
     "requiredMembers": 1,
-    "startHour": "12:00",
-    "endHour": "16:00",
+    "startHour": "10:00",
+    "endHour": "14:00",
     "minRank": "חייל",
-    "maxRank": "מ״כ",
+    "maxRank": "חייל",
     "requireBreak": true,
     "qualifications": [
       "שמירה"
@@ -52,22 +36,14 @@
   {
     "_id": "674c00000000000000000003",
     "name": "שמירה ש״ג - אחה״צ",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
     "requiredMembers": 1,
-    "startHour": "16:00",
-    "endHour": "20:00",
+    "startHour": "14:00",
+    "endHour": "18:00",
     "minRank": "חייל",
-    "maxRank": "מ״כ",
+    "maxRank": "חייל",
     "requireBreak": true,
     "qualifications": [
       "שמירה"
@@ -77,22 +53,14 @@
   {
     "_id": "674c00000000000000000004",
     "name": "שמירה ש״ג - ערב",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
     "requiredMembers": 1,
-    "startHour": "20:00",
-    "endHour": "00:00",
+    "startHour": "18:00",
+    "endHour": "22:00",
     "minRank": "חייל",
-    "maxRank": "מ״כ",
+    "maxRank": "חייל",
     "requireBreak": true,
     "qualifications": [
       "שמירה"
@@ -102,22 +70,14 @@
   {
     "_id": "674c00000000000000000005",
     "name": "שמירה ש״ג - לילה",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
     "requiredMembers": 1,
-    "startHour": "00:00",
-    "endHour": "04:00",
+    "startHour": "22:00",
+    "endHour": "02:00",
     "minRank": "חייל",
-    "maxRank": "מ״כ",
+    "maxRank": "חייל",
     "requireBreak": true,
     "qualifications": [
       "שמירה"
@@ -127,47 +87,39 @@
   {
     "_id": "674c00000000000000000006",
     "name": "שמירה ש״ג - עם שחר",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
     "requiredMembers": 1,
-    "startHour": "04:00",
-    "endHour": "08:00",
+    "startHour": "02:00",
+    "endHour": "06:00",
     "minRank": "חייל",
-    "maxRank": "מ״כ",
+    "maxRank": "חייל",
     "requireBreak": true,
     "qualifications": [
       "שמירה"
     ],
     "jobId": "674d00000000000000000001"
   },
+
+
+
+
+
+
+
+
   {
     "_id": "674c00000000000000000007",
-    "name": "שמירה עמדה 1 - בוקר",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
+    "name": "שמירה מערבית - בוקר",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
     "requiredMembers": 1,
-    "startHour": "08:00",
-    "endHour": "12:00",
+    "startHour": "06:00",
+    "endHour": "10:00",
     "minRank": "חייל",
-    "maxRank": "מ״כ",
+    "maxRank": "חייל",
     "requireBreak": true,
     "qualifications": [
       "שמירה"
@@ -176,23 +128,15 @@
   },
   {
     "_id": "674c00000000000000000008",
-    "name": "שמירה עמדה 1 - צהריים",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
+    "name": "שמירה מערבית - צהריים",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
     "requiredMembers": 1,
-    "startHour": "12:00",
-    "endHour": "16:00",
+    "startHour": "10:00",
+    "endHour": "14:00",
     "minRank": "חייל",
-    "maxRank": "מ״כ",
+    "maxRank": "חייל",
     "requireBreak": true,
     "qualifications": [
       "שמירה"
@@ -201,23 +145,15 @@
   },
   {
     "_id": "674c00000000000000000009",
-    "name": "שמירה עמדה 1 - אחה״צ",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
+    "name": "שמירה מערבית - אחה״צ",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
     "requiredMembers": 1,
-    "startHour": "16:00",
-    "endHour": "20:00",
+    "startHour": "14:00",
+    "endHour": "18:00",
     "minRank": "חייל",
-    "maxRank": "מ״כ",
+    "maxRank": "חייל",
     "requireBreak": true,
     "qualifications": [
       "שמירה"
@@ -226,23 +162,15 @@
   },
   {
     "_id": "674c0000000000000000000a",
-    "name": "שמירה עמדה 1 - ערב",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
+    "name": "שמירה מערבית - ערב",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
     "requiredMembers": 1,
-    "startHour": "20:00",
-    "endHour": "00:00",
+    "startHour": "18:00",
+    "endHour": "22:00",
     "minRank": "חייל",
-    "maxRank": "מ״כ",
+    "maxRank": "חייל",
     "requireBreak": true,
     "qualifications": [
       "שמירה"
@@ -251,23 +179,15 @@
   },
   {
     "_id": "674c0000000000000000000b",
-    "name": "שמירה עמדה 1 - לילה",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
+    "name": "שמירה מערבית - לילה",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
     "requiredMembers": 1,
-    "startHour": "00:00",
-    "endHour": "04:00",
+    "startHour": "22:00",
+    "endHour": "02:00",
     "minRank": "חייל",
-    "maxRank": "מ״כ",
+    "maxRank": "חייל",
     "requireBreak": true,
     "qualifications": [
       "שמירה"
@@ -276,102 +196,382 @@
   },
   {
     "_id": "674c0000000000000000000c",
-    "name": "שמירה עמדה 1 - עם שחר",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
+    "name": "שמירה מערבית - עם שחר",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
     "requiredMembers": 1,
-    "startHour": "04:00",
-    "endHour": "08:00",
+    "startHour": "02:00",
+    "endHour": "06:00",
     "minRank": "חייל",
-    "maxRank": "מ״כ",
+    "maxRank": "חייל",
     "requireBreak": true,
     "qualifications": [
       "שמירה"
     ],
     "jobId": "674d00000000000000000001"
   },
+
+
+
+
+
+
+
+
   {
     "_id": "674c0000000000000000000d",
     "name": "מטבח",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
     "requiredMembers": 1,
     "startHour": "07:30",
     "endHour": "22:00",
     "minRank": "חייל",
     "maxRank": "חייל",
-    "requireBreak": false,
+    "requireBreak": true,
     "qualifications": [
       "מטבח"
+    ],
+    "jobId": "674d00000000000000000008"
+  },
+
+
+
+
+
+
+  {
+    "_id": "674c0000000000000000000e",
+    "name": "קצין מוצב",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 1,
+    "startHour": "06:00",
+    "endHour": "06:00",
+    "minRank": "מ״מ",
+    "maxRank": "מ״מ",
+    "requireBreak": true,
+    "qualifications": [
+      "קצין מוצב"
+    ],
+    "jobId": "674d00000000000000000006"
+  },
+
+
+
+
+
+
+  {
+    "_id": "674c0000000000000000000f",
+    "name": "כיתת כוננות - יום",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 2,
+    "startHour": "06:00",
+    "endHour": "15:00",
+    "minRank": "חייל",
+    "maxRank": "חייל",
+    "requireBreak": false,
+    "qualifications": [
+      "כיתת כוננות"
+    ],
+    "jobId": "674d00000000000000000004"
+  },
+  {
+    "_id": "674c00000000000000000010",
+    "name": "כיתת כוננות - לילה",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 2,
+    "startHour": "15:00",
+    "endHour": "06:00",
+    "minRank": "חייל",
+    "maxRank": "חייל",
+    "requireBreak": false,
+    "qualifications": [
+      "כיתת כוננות"
+    ],
+    "jobId": "674d00000000000000000004"
+  },
+  {
+    "_id": "674c00000000000000000011",
+    "name": "מפקד כיתת כוננות - יום",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 1,
+    "startHour": "06:00",
+    "endHour": "15:00",
+    "minRank": "מפקד",
+    "maxRank": "סמל",
+    "requireBreak": false,
+    "qualifications": [
+      "מפקד כיתת כוננות"
+    ],
+    "jobId": "674d00000000000000000005"
+  },
+  {
+    "_id": "674c00000000000000000012",
+    "name": "מפקד כיתת כוננות - לילה",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 1,
+    "startHour": "15:00",
+    "endHour": "06:00",
+    "minRank": "מפקד",
+    "maxRank": "סמל",
+    "requireBreak": false,
+    "qualifications": [
+      "מפקד כיתת כוננות"
+    ],
+    "jobId": "674d00000000000000000005"
+  },
+
+
+
+
+
+
+
+  {
+    "_id": "674c00000000000000000013",
+    "name": "תורנות רספ",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 3,
+    "startHour": "15:00",
+    "endHour": "06:00",
+    "minRank": "חייל",
+    "maxRank": "חייל",
+    "requireBreak": true,
+    "qualifications": [
+      "תורן רספ"
+    ],
+    "jobId": "674d00000000000000000007"
+  },
+
+
+
+
+
+  {
+    "_id": "674c00000000000000000014",
+    "name": "סיור דרומי - בוקר",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 2,
+    "startHour": "06:00",
+    "endHour": "12:00",
+    "minRank": "חייל",
+    "maxRank": "חייל",
+    "requireBreak": true,
+    "qualifications": [
+      "סיור"
     ],
     "jobId": "674d00000000000000000002"
   },
   {
-    "_id": "674c0000000000000000000e",
-    "name": "קצין תורן",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
+    "_id": "674c00000000000000000015",
+    "name": "סיור דרומי - צהריים",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 2,
+    "startHour": "12:00",
+    "endHour": "22:00",
+    "minRank": "חייל",
+    "maxRank": "חייל",
+    "requireBreak": true,
+    "qualifications": [
+      "סיור"
     ],
-    "requiredMembers": 1,
-    "startHour": "16:00",
-    "endHour": "16:00",
-    "minRank": "סמל",
-    "maxRank": "מ״מ",
+    "jobId": "674d00000000000000000002"
+  },
+  {
+    "_id": "674c00000000000000000016",
+    "name": "סיור דרומי - ערב",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 2,
+    "startHour": "22:00",
+    "endHour": "06:00",
+    "minRank": "חייל",
+    "maxRank": "חייל",
     "requireBreak": false,
     "qualifications": [
-      "שמירה"
+      "סיור"
+    ],
+    "jobId": "674d00000000000000000002"
+  },
+  {
+    "_id": "674c00000000000000000017",
+    "name": "מפקד סיור דרומי - בוקר",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 1,
+    "startHour": "06:00",
+    "endHour": "12:00",
+    "minRank": "מפקד",
+    "maxRank": "סמל",
+    "requireBreak": false,
+    "qualifications": [
+      "מפקד סיור"
     ],
     "jobId": "674d00000000000000000003"
   },
   {
-    "_id": "674c0000000000000000000f",
-    "name": "כיתת כוננות",
-    "startDate": "2026-12-06",
-    "endDate": "2027-02-06",
-    "weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
-    "requiredMembers": 3,
-    "startHour": "16:00",
-    "endHour": "16:00",
-    "minRank": "חייל",
-    "maxRank": "מ״כ",
+    "_id": "674c00000000000000000018",
+    "name": "מפקד סיור דרומי - צהריים",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 1,
+    "startHour": "12:00",
+    "endHour": "22:00",
+    "minRank": "מפקד",
+    "maxRank": "סמל",
     "requireBreak": false,
     "qualifications": [
-      "שמירה"
+      "מפקד סיור"
     ],
-    "jobId": "674d00000000000000000004"
+    "jobId": "674d00000000000000000003"
+  },
+  {
+    "_id": "674c00000000000000000019",
+    "name": "מפקד סיור דרומי - ערב",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 1,
+    "startHour": "22:00",
+    "endHour": "06:00",
+    "minRank": "מפקד",
+    "maxRank": "סמל",
+    "requireBreak": false,
+    "qualifications": [
+      "מפקד סיור"
+    ],
+    "jobId": "674d00000000000000000003"
+  },
+
+
+
+
+
+
+  
+
+  {
+    "_id": "674c00000000000000000020",
+    "name": "סיור צפוני - בוקר",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 2,
+    "startHour": "07:00",
+    "endHour": "15:00",
+    "minRank": "חייל",
+    "maxRank": "חייל",
+    "requireBreak": true,
+    "qualifications": [
+      "סיור"
+    ],
+    "jobId": "674d00000000000000000002"
+  },
+  {
+    "_id": "674c00000000000000000021",
+    "name": "סיור צפוני - צהריים",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 2,
+    "startHour": "15:00",
+    "endHour": "23:00",
+    "minRank": "חייל",
+    "maxRank": "חייל",
+    "requireBreak": false,
+    "qualifications": [
+      "סיור"
+    ],
+    "jobId": "674d00000000000000000002"
+  },
+  {
+    "_id": "674c00000000000000000022",
+    "name": "סיור צפוני - ערב",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 2,
+    "startHour": "23:00",
+    "endHour": "07:00",
+    "minRank": "חייל",
+    "maxRank": "חייל",
+    "requireBreak": true,
+    "qualifications": [
+      "סיור"
+    ],
+    "jobId": "674d00000000000000000002"
+  },
+  {
+    "_id": "674c00000000000000000023",
+    "name": "מפקד סיור צפוני - בוקר",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 1,
+    "startHour": "07:00",
+    "endHour": "15:00",
+    "minRank": "מפקד",
+    "maxRank": "סמל",
+    "requireBreak": true,
+    "qualifications": [
+      "מפקד סיור"
+    ],
+    "jobId": "674d00000000000000000003"
+  },
+  {
+    "_id": "674c00000000000000000024",
+    "name": "מפקד סיור צפוני - צהריים",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 1,
+    "startHour": "15:00",
+    "endHour": "23:00",
+    "minRank": "מפקד",
+    "maxRank": "סמל",
+    "requireBreak": true,
+    "qualifications": [
+      "מפקד סיור"
+    ],
+    "jobId": "674d00000000000000000003"
+  },
+  {
+    "_id": "674c00000000000000000025",
+    "name": "מפקד סיור צפוני - ערב",
+    "startDate": "2026-12-08",
+    "endDate": "2027-02-08",
+    "weekdays": [0,1,2,3,4,5,6],
+    "requiredMembers": 1,
+    "startHour": "23:00",
+    "endHour": "07:00",
+    "minRank": "מפקד",
+    "maxRank": "סמל",
+    "requireBreak": true,
+    "qualifications": [
+      "מפקד סיור"
+    ],
+    "jobId": "674d00000000000000000003"
   }
 ]

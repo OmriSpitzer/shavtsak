@@ -3,7 +3,7 @@ import type { TimeRange } from './types.ts';
 
 const DAY_HOUR = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
-function stamp(day: string, hour: string): number | null {
+export function clockInstant(day: string, hour: string): number | null {
   const match = DAY_HOUR.exec(`${day}T${hour}`);
   if (!match) return null;
   const year = Number(match[1]);
@@ -30,11 +30,12 @@ export class Opening {
     readonly maxRank: string,
     readonly qualifications: readonly string[],
     readonly requireBreak: boolean,
+    readonly fairnessJobId: string,
   ) {}
 
   range(): TimeRange | null {
-    const start = stamp(this.day, this.startHour);
-    const end = stamp(this.day, this.endHour);
+    const start = clockInstant(this.day, this.startHour);
+    const end = clockInstant(this.day, this.endHour);
     if (start === null || end === null) return null;
     if (end <= start) return { start, end: end + MINUTES_IN_A_DAY * 60 * 1000 };
     return { start, end };
