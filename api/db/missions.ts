@@ -18,6 +18,11 @@ export type MissionDocument = {
   requireBreak: boolean
 };
 
+// Lean mission document as returned by Missions.find*.lean()
+export type MissionLean = MissionDocument & {
+  _id: unknown
+};
+
 // Mission class
 export class Mission {
   readonly id: string;

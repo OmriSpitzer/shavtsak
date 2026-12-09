@@ -243,7 +243,7 @@ export type ScheduleRequest = {
 export type ScheduleSlot = {
     id?: string
     jobName: string
-    day: string
+    day: string | Date
     startHour: string
     endHour: string
     jobId?: string
@@ -257,7 +257,7 @@ export type ScheduleSlot = {
 export type ScheduleOpening = {
     jobId?: string
     jobName: string
-    day: string
+    day: string | Date
     startHour: string
     endHour: string
     missing: number
