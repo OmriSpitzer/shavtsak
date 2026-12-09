@@ -2,12 +2,168 @@ import { Router } from 'express';
 import { Assignments } from '../db/assignments.ts';
 import { Jobs } from '../db/jobs.ts';
 import { MilitaryRanks } from '../db/militaryRanks.ts';
-import { Qualifications } from '../db/qualifications.ts';
-import { Users } from '../db/users.ts';
+import { Users, type UserDocuments } from '../db/users.ts';
 import { sendError } from '../globals.ts';
 import { type DayStatus, type DirectoryUser, type LaterStatus, type TodayStatus, type UserDirectory } from '../../shared/systemTypes.tsx';
 
 const router = Router();
+
+// Hebrew normalization
+const normalizeLabel = (value: string): string => {
+  return value.trim().replace(/["'\u05F4\u201C\u201D]/g, '\u05F4');
+}
+
+// Get all rank with their colors as map
+const rankColors = async (): Promise<Map<string, string | null>> => {
+  const ranks = await MilitaryRanks.find().select('name color').lean();
+  return new Map(ranks.map((rank) => [rank.name, rank.color || null]));
+}
+
+// Map a user to a directory user
+const toDirectory = async (user: UserDocuments): Promise<DirectoryUser> => {
+  const colors = await rankColors();
+
+  return {
+    name: user.name,
+    authenticationId: '',
+    rank: user.rank ?? null,
+    rankColor: user.rank ? colors.get(user.rank) ?? null : null,
+    qualifications: user.qualifications ?? [],
+    days: daysRecord(user.days),
+    status: user.status ?? 'home',
+    statusTomorrow: user.status_tomorrow ?? 'home',
+    statusTomorrowHours: user.status_tomorrow_hours ?? 0,
+    statusDayAfter: user.status_day_after_tomorrow ?? 'home',
+    statusDayAfterHours: user.status_day_after_tomorrow_hours ?? 0,
+  };
+};
+
+// Return all users
+router.get('/', async (_req, res) => {
+  try {
+    const users = await Users.find().lean();
+
+    // Check if the status is current
+    let statusCurrent = false;
+    if (users.length !== 0) {
+      const now = new Date();
+      statusCurrent = users.every((user) =>
+        user.status_timestamp != null
+        && user.status_timestamp.toDateString() === now.toDateString()
+      );
+    }
+
+    // Find the latest status timestamp
+    let latest: Date | null = null;
+    for (const user of users) {
+      const stamp = user.status_timestamp;
+      if (stamp == null) continue;
+      if (!latest || stamp > latest) latest = stamp;
+    }
+
+    // Map users to directory users and sort by name
+    const directoryUsers = await Promise.all(
+      users.map((user) => toDirectory(user as UserDocuments)),
+    );
+    const body: UserDirectory = {
+      users: directoryUsers.sort((left, right) => left.name.localeCompare(right.name, 'he')),
+      statusCurrent,
+      statusUpdatedAt: latest ? latest.toISOString() : null,
+    };
+
+    res.json(body);
+  } catch (error) {
+    console.error(error);
+    sendError(res, 500, 'users_failed', 'טעינת המשתמשים נכשלה');
+  }
+});
+
+// Create a user
+router.post('/', async (req, res) => {
+  try {
+    // Read the name
+    const name = req.body?.name ?? '';
+    if (name === '') throw new UserError(400, 'name_missing', 'שם חסר');
+
+    // Read the rank
+    const rank = normalizeLabel(req.body?.rank ?? '');
+    if (rank === '') throw new UserError(400, 'rank_missing', 'הדרגה חסרה');
+
+    // Read qualifications
+    const qualifications = req.body?.qualifications ?? [];
+
+    // Create the user
+    const created = await Users.create({ name, rank, qualifications });
+    
+    res.status(201).json(await toDirectory(created as UserDocuments));
+  } catch (error) {
+    console.error(error);
+    sendError(res, 500, 'user_failed', 'יצירת המשתמש נכשלה');
+  }
+});
+
+// Update a user
+router.put('/:name', async (req, res) => {
+  try {
+    // Read the current name
+    const currentName = decodeURIComponent(req.params.name ?? '');
+    if (currentName === '') throw new UserError(404, 'user_missing', 'המשתמש אינו קיים');
+
+    // Read the new name
+    const changeName = req.body?.name ?? '';
+    if (changeName === '') throw new UserError(400, 'name_missing', 'שם חסר');
+
+    // Read the rank
+    const rank = normalizeLabel(req.body?.rank ?? '');
+    if (rank === '') throw new UserError(400, 'rank_missing', 'הדרגה חסרה');
+
+    // Read qualifications
+    const qualifications = req.body?.qualifications ?? [];
+
+    // Update the user
+    const updatedUser = await Users.findOneAndUpdate(
+      { name: currentName },
+      { name: changeName, rank, qualifications },
+      { returnDocument: 'after', runValidators: true },
+    ).lean();
+
+    // Check if the user was found
+    if (!updatedUser) throw new UserError(404, 'user_missing', 'המשתמש אינו קיים');
+
+    // Update the assignments
+    if (changeName !== currentName) {
+      await Assignments.updateMany({ memberId: currentName }, { $set: { memberId: changeName } });
+    }
+    
+    res.json(await toDirectory(updatedUser as UserDocuments));
+  } catch (error) {
+    console.error(error);
+    sendError(res, 500, 'user_failed', 'עדכון המשתמש נכשל');
+  }
+});
+
+// Delete a user and the assignments that point at them.
+router.delete('/:name', async (req, res) => {
+  try {
+    // Read the name
+    const name = decodeURIComponent(req.params.name ?? '');
+    if (name === '') throw new UserError(404, 'user_missing', 'המשתמש אינו קיים');
+
+    // Delete the user
+    const removedUser = await Users.findOneAndDelete({ name }).lean();
+    if (!removedUser) throw new UserError(404, 'user_missing', 'המשתמש אינו קיים');
+
+    // Delete the assignments associated with the user
+    await Assignments.deleteMany({ memberId: name });
+    
+    res.status(204).end();
+  } catch (error) {
+    console.error(error);
+    sendError(res, 500, 'user_failed', 'מחיקת המשתמש נכשלה');
+  }
+});
+
+
 
 class UserError extends Error {
   readonly status: number;
@@ -38,106 +194,12 @@ function fail(res: Parameters<typeof sendError>[0], error: unknown, fallback: st
   sendError(res, 500, 'user_failed', fallback);
 }
 
-function daysRecord(days: unknown): Record<string, DayStatus> {
-  const source = days instanceof Map ? Object.fromEntries(days) : days;
-  if (!source || typeof source !== 'object') return {};
-  const record: Record<string, DayStatus> = {};
-  for (const [key, value] of Object.entries(source)) {
-    if (value === 'home' || value === 'miluim') record[key] = value;
-  }
-  return record;
+function daysRecord(days: UserDocuments['days']): Record<string, DayStatus> {
+  if (days instanceof Map) return Object.fromEntries(days);
+  return days ?? {};
 }
 
-function readName(value: unknown): string {
-  if (typeof value !== 'string' || value.trim() === '') throw new UserError(400, 'name_missing', 'שם חסר');
-  return value.trim();
-}
 
-function normalizeLabel(value: string): string {
-  return value.trim().replace(/["'\u05F4\u201C\u201D]/g, '\u05F4');
-}
-
-async function readRank(value: unknown): Promise<string | null> {
-  if (value == null || value === '') return null;
-  if (typeof value !== 'string') throw new UserError(400, 'rank_invalid', 'הדרגה אינה קיימת');
-  const label = normalizeLabel(value);
-  if (label === '') return null;
-  const ranks = await MilitaryRanks.find().select('name').lean();
-  const match = ranks.find((rank) => normalizeLabel(rank.name) === label);
-  if (!match) throw new UserError(400, 'rank_invalid', 'הדרגה אינה קיימת');
-  return match.name;
-}
-
-async function readQualifications(value: unknown): Promise<string[]> {
-  if (value == null) return [];
-  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
-    throw new UserError(400, 'qualifications_invalid', 'ההכשרות אינן תקינות');
-  }
-  const names = [...new Set(value.map((item) => item.trim()).filter((item) => item !== ''))];
-  if (names.length === 0) return [];
-  const found = await Qualifications.distinct('name', { name: { $in: names } });
-  if (found.length !== names.length) throw new UserError(400, 'qualification_missing', 'הכשרה אינה קיימת');
-  return names;
-}
-
-async function rankColors(): Promise<Map<string, string | null>> {
-  const ranks = await MilitaryRanks.find().lean();
-  return new Map(ranks.map((rank) => [rank.name, rank.color || null]));
-}
-
-function todayStatus(value: unknown): TodayStatus {
-  return value === 'miluim' ? 'miluim' : 'home';
-}
-
-function laterStatus(value: unknown): LaterStatus {
-  if (value === 'miluim' || value === 'go' || value === 'return') return value;
-  return 'home';
-}
-
-function statusHour(value: unknown): number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 23 ? value : 0;
-}
-
-function statusStamp(value: Date | string | null | undefined): Date | null {
-  const stamp = value instanceof Date ? value : typeof value === 'string' && value !== '' ? new Date(value) : null;
-  if (!stamp || Number.isNaN(stamp.getTime())) return null;
-  return stamp;
-}
-
-function toDirectory(user: {
-  name: string
-  rank?: string | null
-  qualifications?: string[]
-  days?: unknown
-  status?: string
-  status_tomorrow?: string
-  status_tomorrow_hours?: number
-  status_day_after_tomorrow?: string
-  status_day_after_tomorrow_hours?: number
-}, colors: Map<string, string | null>): DirectoryUser {
-  return {
-    name: user.name,
-    authenticationId: '',
-    rank: user.rank ?? null,
-    rankColor: user.rank ? colors.get(user.rank) ?? null : null,
-    qualifications: user.qualifications ?? [],
-    days: daysRecord(user.days),
-    status: todayStatus(user.status),
-    statusTomorrow: laterStatus(user.status_tomorrow),
-    statusTomorrowHours: statusHour(user.status_tomorrow_hours),
-    statusDayAfter: laterStatus(user.status_day_after_tomorrow),
-    statusDayAfterHours: statusHour(user.status_day_after_tomorrow_hours),
-  };
-}
-
-function latestStatusStamp(users: readonly { status_timestamp?: Date | string | null }[]): string | null {
-  let latest: Date | null = null;
-  for (const user of users) {
-    const stamp = statusStamp(user.status_timestamp);
-    if (stamp && (!latest || stamp > latest)) latest = stamp;
-  }
-  return latest ? latest.toISOString() : null;
-}
 
 const TODAY_STATUS: Record<string, TodayStatus> = {
   'בסיס': 'miluim',
@@ -157,21 +219,6 @@ function cellText(value: unknown): string {
   if (typeof value === 'string') return value.trim();
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   return '';
-}
-
-function onServerDay(value: Date | string | null | undefined, now: Date): boolean {
-  const stamp = value instanceof Date ? value : typeof value === 'string' && value !== '' ? new Date(value) : null;
-  if (!stamp || Number.isNaN(stamp.getTime())) return false;
-  return stamp.getFullYear() === now.getFullYear()
-    && stamp.getMonth() === now.getMonth()
-    && stamp.getDate() === now.getDate();
-}
-
-// A timestamp is current when it falls on the server's current day.
-function statusesAreCurrent(users: readonly { status_timestamp?: Date | string | null }[]): boolean {
-  if (users.length === 0) return false;
-  const now = new Date();
-  return users.every((user) => onServerDay(user.status_timestamp, now));
 }
 
 function sheetColumn(header: readonly string[], label: string, from = 0): number {
@@ -215,7 +262,6 @@ function readStatusRows(rows: unknown, people: readonly { name: string }[]): Sta
   }
   const header = (rows[0] as unknown[]).map(cellText);
   const nameCol = sheetColumn(header, 'חייל');
-  sheetColumn(header, 'מספר אישי');
   const todayCol = sheetColumn(header, 'נוכחות היום');
   const tomorrowCol = sheetColumn(header, 'נוכחות למחר');
   const tomorrowHourCol = sheetColumn(header, 'שעת יציאה/חזרה');
@@ -250,78 +296,13 @@ function readStatusRows(rows: unknown, people: readonly { name: string }[]): Sta
   return updates;
 }
 
-// Return all users
-router.get('/', async (_req, res) => {
-  try {
-    const [users, colors] = await Promise.all([
-      Users.find().lean(),
-      rankColors(),
-    ]);
-    const body: UserDirectory = {
-      users: users
-        .map((user) => toDirectory(user, colors))
-        .sort((left, right) => left.name.localeCompare(right.name, 'he')),
-      statusCurrent: statusesAreCurrent(users),
-      statusUpdatedAt: latestStatusStamp(users),
-    };
-    res.json(body);
-  } catch (error) {
-    console.error(error);
-    sendError(res, 500, 'users_failed', 'טעינת המשתמשים נכשלה');
-  }
-});
 
-// Create a user. Days start empty unless the body sends them.
-router.post('/', async (req, res) => {
-  try {
-    const name = readName(req.body?.name);
-    const rank = await readRank(req.body?.rank);
-    const qualifications = await readQualifications(req.body?.qualifications);
-    const created = await Users.create({ name, rank, qualifications });
-    const colors = await rankColors();
-    res.status(201).json(toDirectory(created, colors));
-  } catch (error) {
-    fail(res, error, 'יצירת המשתמש נכשלה');
-  }
-});
 
-// Update a user's name, rank, qualifications, and days.
-router.put('/:name', async (req, res) => {
-  try {
-    const currentName = routeName(req.params.name);
-    if (currentName === '') throw new UserError(404, 'user_missing', 'המשתמש אינו קיים');
-    const name = readName(req.body?.name);
-    const rank = await readRank(req.body?.rank);
-    const qualifications = await readQualifications(req.body?.qualifications);
-    const updated = await Users.findOneAndUpdate(
-      { name: currentName },
-      { name, rank, qualifications },
-      { returnDocument: 'after', runValidators: true },
-    ).lean();
-    if (!updated) throw new UserError(404, 'user_missing', 'המשתמש אינו קיים');
-    if (name !== currentName) {
-      await Assignments.updateMany({ memberId: currentName }, { $set: { memberId: name } });
-    }
-    const colors = await rankColors();
-    res.json(toDirectory(updated, colors));
-  } catch (error) {
-    fail(res, error, 'עדכון המשתמש נכשל');
-  }
-});
 
-// Delete a user and the assignments that point at them.
-router.delete('/:name', async (req, res) => {
-  try {
-    const name = routeName(req.params.name);
-    if (name === '') throw new UserError(404, 'user_missing', 'המשתמש אינו קיים');
-    const removed = await Users.findOneAndDelete({ name }).lean();
-    if (!removed) throw new UserError(404, 'user_missing', 'המשתמש אינו קיים');
-    await Assignments.deleteMany({ memberId: name });
-    res.status(204).end();
-  } catch (error) {
-    fail(res, error, 'מחיקת המשתמש נכשלה');
-  }
-});
+
+
+
+
 
 type UserImportRow = {
   name: string

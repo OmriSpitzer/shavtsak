@@ -2,14 +2,15 @@ import mongoose from 'mongoose';
 import './militaryRanks.ts';
 import './qualifications.ts';
 import type { Server } from 'node:http';
+import CONFIG from '../config.js';
 
 // MongoDB connection options
 const options = {
-  serverSelectionTimeoutMS: 5000,
-  maxPoolSize: 10,
+  serverSelectionTimeoutMS: CONFIG.serverTimeout,
+  maxPoolSize: CONFIG.maxPoolSize,
 } as const;
 
-// 
+// MongoDB connection
 let mongooseConnection: Promise<typeof mongoose> | null = null;
 
 // Open MongoDB connection

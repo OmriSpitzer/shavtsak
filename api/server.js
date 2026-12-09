@@ -2,7 +2,6 @@ import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import CONFIG from './config.js';
-import { ensureAssignmentIndexes } from './db/assignments.ts';
 import { openConnection, shutdown } from './db/connect.ts';
 import { sendError } from './globals.ts';
 import userRoutes from './routes/userRoutes.tsx';
@@ -62,14 +61,19 @@ app.use((error, _req, res, next) => {
 
 let server;
 try {
+  console.log(" -"*100)
+  console.log("Starting server...");
+
   // Check if MongoDB URI is set
   if (!CONFIG.mongodbUri) throw new Error('MONGODB_URI is not set');
 
   // Open MongoDB connection
+  console.log("Connecting to MongoDB...");
   await openConnection(CONFIG.mongodbUri);
-  await ensureAssignmentIndexes();
-  console.log('Connected to MongoDB');
+  console.log('Connected to MongoDB\n');
+
   // Start the HTTP server
+  console.log("Starting HTTP server...");
   server = app.listen(CONFIG.port, () => {
     console.log(`Server is running on port ${CONFIG.port}`);
   });
@@ -81,6 +85,7 @@ try {
   process.on('SIGTERM', () => {
     void shutdown(server);
   });
+  console.log(" -"*100)
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);

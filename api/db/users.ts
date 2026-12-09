@@ -12,6 +12,19 @@ export type UserDocument = {
   status_day_after_tomorrow_hours: number
 };
 
+// User row for API mapping (lean docs, creates, updates).
+export type UserDocuments = {
+  name: string
+  rank?: string | null
+  qualifications?: string[]
+  days?: Record<string, 'home' | 'miluim'> | Map<string, 'home' | 'miluim'>
+  status?: 'home' | 'miluim'
+  status_tomorrow?: 'home' | 'miluim' | 'go' | 'return'
+  status_tomorrow_hours?: number
+  status_day_after_tomorrow?: 'home' | 'miluim' | 'go' | 'return'
+  status_day_after_tomorrow_hours?: number
+};
+
 const users = new Schema<UserDocument>({
   name: { type: String, required: true, unique: true },
   rank: { type: String, default: null },
