@@ -1,18 +1,25 @@
-import { RANKS, scheduledDays, type DayStatus, type Rank } from '../../shared/systemTypes.tsx';
-import { Assignment, AssignmentSchema, assignmentIsDone } from '../db/assignments.ts';
+import { RANKS, scheduledDays, type Rank } from '../../shared/systemTypes.tsx';
+import { Assignments } from '../db/assignments.ts';
 import { Missions } from '../db/missions.ts';
-import { MilitaryRank } from '../db/militaryRanks.ts';
-import { TransitionHours } from '../db/globals.ts';
-import { User } from '../db/users.ts';
+import { MilitaryRanks } from '../db/militaryRanks.ts';
+import { Users } from '../db/users.ts';
 import { rankLevels } from '../globals.ts';
-import { DEFAULT_ASSIGNMENT_WEIGHT } from './constants.tsx';
 import { Eligibility } from './eligibility.ts';
 import { Member } from './member.ts';
 import { Opening } from './opening.ts';
-import type { EditContext, ScheduleWindow, SchedulerRank, StoredAssignment, StoredJob, StoredUser } from './types.ts';
+import type { EditContext, SchedulerRank, StoredAssignment, StoredJob, StoredUser } from './types.ts';
 
 // Assignment edit error class
-export class AssignmentEditError extends Error {}
+export class AssignmentEditError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
 
 // Assignment manager class
 export class AssignmentManager {
@@ -20,101 +27,83 @@ export class AssignmentManager {
   static async insert(input: { jobId: string, day: string, memberId: string }): Promise<void> {
     const context = await AssignmentManager.loadContext();
     const job = context.jobs.find((item) => String(item._id) === input.jobId);
-    if (!job) throw new AssignmentEditError('המשימה לא נמצאה');
-    if (!scheduledDays(job).includes(input.day)) throw new AssignmentEditError('המשימה לא רצה ביום זה');
-    const user = context.users.find((item) => item.u_id === input.memberId);
-    const member = user ? AssignmentManager.toMember(user, context.rankIds) : null;
-    if (!member) throw new AssignmentEditError('המשתמש לא עומד בתנאי השיבוץ');
+    if (!job) throw new AssignmentEditError(404, 'mission_missing', 'המשימה לא נמצאה');
+    if (!scheduledDays(job).includes(input.day)) throw new AssignmentEditError(400, 'mission_day', 'המשימה לא רצה ביום זה');
+    const user = context.users.find((item) => item.name === input.memberId);
+    if (!user) throw new AssignmentEditError(404, 'user_missing', 'המשתמש לא נמצא');
+    const member = AssignmentManager.toMember(user, context.rankIds);
+    if (!member) throw new AssignmentEditError(400, 'not_eligible', 'המשתמש לא עומד בתנאי השיבוץ');
+    const taken = AssignmentManager.seated(context, input.jobId, input.day, null);
+    if (taken.some((item) => item.memberId === member.name)) {
+      throw new AssignmentEditError(409, 'already_assigned', 'המשתמש כבר משובץ למשימה זו');
+    }
+    if (taken.length >= AssignmentManager.seats(job)) {
+      throw new AssignmentEditError(409, 'mission_full', 'אין מקום פנוי במשימה');
+    }
     AssignmentManager.creditOthers(member, context, null);
-    const used = context.assignments
-      .filter((item) => item.jobId === input.jobId && item.day === input.day)
-      .map((item) => item.slot);
-    const slot = used.length === 0 ? 0 : Math.max(...used) + 1;
-    const opening = AssignmentManager.openingFor(job, input.day, slot);
-    const dayStatus = AssignmentManager.assertEligible(member, opening, context);
-    const assignment = new Assignment({
-      memberId: member.uId,
+    const opening = AssignmentManager.openingFor(job, input.day, 0);
+    AssignmentManager.assertEligible(member, opening, context);
+    const range = opening.range();
+    await Assignments.create({
+      memberId: member.name,
       jobId: input.jobId,
       day: input.day,
-      slot,
-      eligibilitySnapshot: {
-        rank: member.rank,
-        qualifications: [...member.qualifications],
-        dayStatus,
-        weight: DEFAULT_ASSIGNMENT_WEIGHT,
-      },
-      done: assignmentIsDone(member.uId, input.day, job.startHour, job.endHour),
+      done: range !== null && Date.now() >= range.end,
+      timestamp: AssignmentManager.dayStamp(input.day),
     });
-    await AssignmentSchema.create(assignment.toDocument());
   }
 
   // Change an assignment
   static async change(id: string, memberId: string): Promise<void> {
     const context = await AssignmentManager.loadContext();
     const current = context.assignments.find((item) => String(item._id) === id);
-    if (!current) throw new AssignmentEditError('השיבוץ לא נמצא');
+    if (!current) throw new AssignmentEditError(404, 'assignment_missing', 'השיבוץ לא נמצא');
     const job = context.jobs.find((item) => String(item._id) === current.jobId);
-    if (!job) throw new AssignmentEditError('המשימה לא נמצאה');
-    const user = context.users.find((item) => item.u_id === memberId);
-    const member = user ? AssignmentManager.toMember(user, context.rankIds) : null;
-    if (!member) throw new AssignmentEditError('המשתמש לא עומד בתנאי השיבוץ');
+    if (!job) throw new AssignmentEditError(404, 'mission_missing', 'המשימה לא נמצאה');
+    const day = AssignmentManager.assignmentDay(current);
+    if (!day || !scheduledDays(job).includes(day)) throw new AssignmentEditError(400, 'mission_day', 'המשימה לא רצה ביום זה');
+    const user = context.users.find((item) => item.name === memberId);
+    if (!user) throw new AssignmentEditError(404, 'user_missing', 'המשתמש לא נמצא');
+    const member = AssignmentManager.toMember(user, context.rankIds);
+    if (!member) throw new AssignmentEditError(400, 'not_eligible', 'המשתמש לא עומד בתנאי השיבוץ');
+    const taken = AssignmentManager.seated(context, current.jobId, day, id);
+    if (taken.some((item) => item.memberId === member.name)) {
+      throw new AssignmentEditError(409, 'already_assigned', 'המשתמש כבר משובץ למשימה זו');
+    }
     AssignmentManager.creditOthers(member, context, id);
-    const opening = AssignmentManager.openingFor(job, current.day, current.slot);
-    const dayStatus = AssignmentManager.assertEligible(member, opening, context);
-    const assignment = new Assignment({
-      memberId: member.uId,
-      jobId: current.jobId,
-      day: current.day,
-      slot: current.slot,
-      eligibilitySnapshot: {
-        rank: member.rank,
-        qualifications: [...member.qualifications],
-        dayStatus,
-        weight: DEFAULT_ASSIGNMENT_WEIGHT,
+    const opening = AssignmentManager.openingFor(job, day, 0);
+    AssignmentManager.assertEligible(member, opening, context);
+    const range = opening.range();
+    await Assignments.updateOne({ _id: current._id }, {
+      $set: {
+        memberId: member.name,
+        day,
+        done: range !== null && Date.now() >= range.end,
+        timestamp: AssignmentManager.dayStamp(day),
       },
-      done: assignmentIsDone(member.uId, current.day, job.startHour, job.endHour),
     });
-    await AssignmentSchema.updateOne({ _id: current._id }, { $set: assignment.toDocument() });
   }
 
   // Remove an assignment
   static async remove(id: string): Promise<void> {
-    const removed = await AssignmentSchema.findByIdAndDelete(id);
-    if (!removed) throw new AssignmentEditError('השיבוץ לא נמצא');
+    const removed = await Assignments.findByIdAndDelete(id);
+    if (!removed) throw new AssignmentEditError(404, 'assignment_missing', 'השיבוץ לא נמצא');
   }
 
   // Load the context
   private static async loadContext(): Promise<EditContext> {
-    const [users, jobs, ranks, windows, assignments] = await Promise.all([
-      User.find().lean<StoredUser[]>(),
+    const [users, jobs, ranks, assignments] = await Promise.all([
+      Users.find().lean<StoredUser[]>(),
       Missions.find().lean<StoredJob[]>(),
-      MilitaryRank.find().lean<{ name: string, rank_id: number }[]>(),
-      TransitionHours.find().limit(1).lean(),
-      AssignmentSchema.find().lean<StoredAssignment[]>(),
+      MilitaryRanks.find().lean<{ name: string, rank_id: number }[]>(),
+      Assignments.find().lean<StoredAssignment[]>(),
     ]);
-    const saved = windows[0];
-    const window: ScheduleWindow | null = saved
-      ? {
-        homeMaxWorkTime: saved.homeMaxWorkTime,
-        miluimMinWorkTime: saved.miluimMinWorkTime,
-        startDate: AssignmentManager.dateKey(saved.startDate),
-        endDate: AssignmentManager.dateKey(saved.endDate),
-      }
-      : null;
     const catalog: SchedulerRank[] = ranks.map((rank) => ({ name: rank.name, rankId: rank.rank_id }));
-    const days = new Set<string>();
-    for (const job of jobs) {
-      for (const day of scheduledDays(job)) {
-        if (!window || (day >= window.startDate && day <= window.endDate)) days.add(day);
-      }
-    }
     return {
       jobs,
       users,
       assignments,
       rankIds: rankLevels(catalog),
-      window,
-      periodDays: [...days].sort(),
     };
   }
 
@@ -124,11 +113,15 @@ export class AssignmentManager {
     const rankId = rankIds.get(user.rank);
     if (rankId === undefined) return null;
     return new Member({
-      uId: user.u_id,
       name: user.name,
       rank: user.rank,
       qualifications: user.qualifications ?? [],
-      days: AssignmentManager.readDays(user.days),
+      statusTimestamp: user.status_timestamp ?? null,
+      status: user.status === 'miluim' ? 'miluim' : 'home',
+      statusTomorrow: user.status_tomorrow ?? 'home',
+      statusTomorrowHours: user.status_tomorrow_hours ?? 0,
+      statusDayAfterTomorrow: user.status_day_after_tomorrow ?? 'home',
+      statusDayAfterTomorrowHours: user.status_day_after_tomorrow_hours ?? 0,
     }, rankId);
   }
 
@@ -145,46 +138,78 @@ export class AssignmentManager {
       job.maxRank,
       job.qualifications ?? [],
       job.requireBreak !== false,
+      job.jobId ?? String(job._id),
     );
   }
 
   // Credit other assignments
   private static creditOthers(member: Member, context: EditContext, skipId: string | null): void {
     for (const assignment of context.assignments) {
-      if (assignment.memberId !== member.uId || String(assignment._id) === skipId) continue;
+      if (assignment.memberId !== member.name || String(assignment._id) === skipId) continue;
       const job = context.jobs.find((item) => String(item._id) === assignment.jobId);
-      member.credit(job ? AssignmentManager.openingFor(job, assignment.day, assignment.slot).range() : null);
+      if (!job) continue;
+      const day = AssignmentManager.assignmentDay(assignment);
+      if (!day) continue;
+      const opening = AssignmentManager.openingFor(job, day, 0);
+      member.credit(job.jobId ?? String(job._id), opening.range(), opening.requireBreak);
     }
   }
 
   // Assert eligibility
-  private static assertEligible(member: Member, opening: Opening, context: EditContext): DayStatus {
-    const eligibility = new Eligibility(context.rankIds, context.window, context.periodDays);
-    const dayStatus = member.days[opening.day];
-    if (!eligibility.isAllowed(member, opening) || (dayStatus !== 'home' && dayStatus !== 'miluim')) {
-      throw new AssignmentEditError('המשתמש לא עומד בתנאי השיבוץ');
+  private static assertEligible(member: Member, opening: Opening, context: EditContext): void {
+    const range = opening.range();
+    if (range && member.occupies(range)) {
+      throw new AssignmentEditError(409, 'overlap', 'המשתמש משובץ למשימה חופפת');
     }
-    return dayStatus;
+    const eligibility = new Eligibility(context.rankIds);
+    const dayStatus = member.dutyStatus(opening.day);
+    if (!eligibility.isAllowed(member, opening) || dayStatus !== 'miluim') {
+      throw new AssignmentEditError(400, 'not_eligible', 'המשתמש לא עומד בתנאי השיבוץ');
+    }
+  }
+
+  // Assignments already stored for one mission on one day
+  private static seated(context: EditContext, jobId: string, day: string, skipId: string | null): StoredAssignment[] {
+    return context.assignments.filter((item) => {
+      return item.jobId === jobId && AssignmentManager.assignmentDay(item) === day && String(item._id) !== skipId;
+    });
+  }
+
+  // Headcount stored on the mission
+  private static seats(job: StoredJob): number {
+    const count = job.requiredMembers;
+    if (typeof count !== 'number' || !Number.isInteger(count) || count < 1) return 0;
+    return count;
+  }
+
+  // Day stored on an assignment, or the day of its timestamp
+  private static assignmentDay(assignment: StoredAssignment): string {
+    if (assignment.day && AssignmentManager.realDay(assignment.day)) return assignment.day;
+    if (!assignment.timestamp) return '';
+    const date = assignment.timestamp instanceof Date ? assignment.timestamp : new Date(assignment.timestamp);
+    if (Number.isNaN(date.getTime())) return '';
+    return AssignmentManager.dateKey(date);
+  }
+
+  // Noon on the assignment day, so a missing day can be read back from the timestamp
+  private static dayStamp(day: string): Date {
+    const [year, month, date] = day.split('-').map(Number);
+    return new Date(year, month - 1, date, 12, 0, 0, 0);
   }
 
   // Convert a date to a key
-  private static dateKey(value: Date | string): string {
-    const date = value instanceof Date ? value : new Date(value);
-    if (Number.isNaN(date.getTime())) return '';
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+  private static dateKey(value: Date): string {
+    const year = value.getFullYear();
+    const month = String(value.getMonth() + 1).padStart(2, '0');
+    const day = String(value.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
   }
 
-  // Read days
-  private static readDays(value: unknown): Record<string, DayStatus> {
-    const source = value instanceof Map ? [...value.entries()] : Object.entries(value ?? {});
-    const days: Record<string, DayStatus> = {};
-    for (const [key, status] of source) {
-      if (status === 'home' || status === 'miluim') days[String(key)] = status;
-    }
-    return days;
+  private static realDay(value: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
   }
 
   // Check if a value is a rank

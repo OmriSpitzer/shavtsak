@@ -18,10 +18,9 @@ export const updateSchedule = async (data: ScheduleData): Promise<void> => {
   return
 }
 
-// Run the schedule algorithm
-export const runSchedule = async (): Promise<{ assignmentCount: number }> => {
-  // TODO: Run the schedule algorithm
-  return { assignmentCount: 0 }
+// Run the schedule algorithm. day is the earliest day that received a new assignment.
+export const runSchedule = (): Promise<{ assignmentCount: number, day: string | null }> => {
+  return request<{ assignmentCount: number, day: string | null }>('/schedule', { method: 'POST' })
 }
 
 export const deleteSchedule = async (): Promise<ScheduleData> => {

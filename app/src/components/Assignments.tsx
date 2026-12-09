@@ -13,8 +13,9 @@ import { PopupComponent } from './PopupComponent.tsx'
 const WINDOW_DAYS = 2
 const DAY_MINUTES = 24 * 60
 const WINDOW_MINUTES = WINDOW_DAYS * DAY_MINUTES
-const LANE_HEIGHT = 30
-const BAR_GAP = 3
+const LANE_HEIGHT = 56
+const LANE_GAP = 14
+const BAR_GAP = 6
 
 type ExportPhase = 'idle' | 'downloading' | 'done'
 
@@ -155,7 +156,7 @@ function barFrame(bar: MissionBar): { left: string, width: string, top: number, 
     left: `calc(${(bar.start / WINDOW_MINUTES) * 100}% + ${BAR_GAP}px)`,
     width: `max(4px, calc(${((bar.end - bar.start) / WINDOW_MINUTES) * 100}% - ${BAR_GAP * 2}px))`,
     top: bar.lane * LANE_HEIGHT + 14,
-    height: LANE_HEIGHT - 10,
+    height: LANE_HEIGHT - LANE_GAP,
   }
 }
 
@@ -233,9 +234,9 @@ export function Assignments() {
       setSlots([])
       setNotice({ text: 'טעינת השיבוץ נכשלה', tone: 'error' })
     })
-    void Promise.all([listUsers(), listJobs()]).then(([roster, catalog]) => {
+    void Promise.all([listUsers(), listJobs()]).then(([directory, catalog]) => {
       if (!active) return
-      setPeople(roster)
+      setPeople(directory.users)
       setJobs(catalog)
     }).catch(() => {
       if (active) setNotice({ text: 'טעינת המשימות או המשתמשים נכשלה', tone: 'error' })
@@ -346,13 +347,20 @@ export function Assignments() {
     setNotice(null)
     try {
       const result = await runSchedule()
-      const next = await reload()
-      const firstDay = [...next].map((slot) => slot.day).sort()[0]
-      if (firstDay) openDay(firstDay)
+      await reload()
+      if (result.day) {
+        const distance = dayDistance(result.day, todayKey)
+        setWindowOffset((current) => {
+          if (distance < current) return distance
+          if (distance > current + WINDOW_DAYS - 1) return distance - (WINDOW_DAYS - 1)
+          return current
+        })
+        openDay(result.day)
+      }
       setNotice({
         text: result.assignmentCount > 0
           ? `נוצרו ${result.assignmentCount} שיבוצים`
-          : 'אין משתמשים עם דרגה וימים לשיבוץ',
+          : 'לא נוצרו שיבוצים חדשים',
         tone: 'ok',
       })
     } catch (error) {
@@ -414,7 +422,8 @@ export function Assignments() {
       disabled: busy,
       pressed: editor === 'insert',
       onClick: () => {
-        setPickedJob('')
+        setDeleteStep(0)
+        setPickedJob(selectedMission?.mission.id ?? '')
         setPickedUser('')
         setNotice(null)
         setEditor('insert')
@@ -424,11 +433,13 @@ export function Assignments() {
       key: 'change',
       label: 'שינוי',
       icon: faPen,
-      tone: 'muted',
+      tone: selectedMission ? 'primary' : 'muted',
       disabled: busy || selectedMission === null,
       pressed: editor === 'change',
       onClick: () => {
-        setPickedUser(chosen?.memberId ?? '')
+        if (!selectedMission) return
+        setDeleteStep(0)
+        setPickedUser(chosen?.memberId ?? chosen?.memberName ?? '')
         setNotice(null)
         setEditor('change')
       },
@@ -437,10 +448,12 @@ export function Assignments() {
       key: 'delete',
       label: 'מחיקה',
       icon: faTrash,
-      tone: 'muted',
+      tone: selectedMission ? 'danger' : 'muted',
       disabled: busy || selectedMission === null,
       pressed: editor === 'delete',
       onClick: () => {
+        if (!selectedMission) return
+        setDeleteStep(0)
         setNotice(null)
         setEditor('delete')
       },
@@ -453,7 +466,10 @@ export function Assignments() {
       disabled: busy,
       pressed: exportPhase !== 'idle',
       busy: exportPhase === 'downloading',
-      onClick: startExport,
+      onClick: () => {
+        setEditor(null)
+        startExport()
+      },
     },
     {
       key: 'run',
@@ -462,6 +478,7 @@ export function Assignments() {
       tone: 'primary',
       disabled: busy,
       onClick: () => {
+        setEditor(null)
         setDeleteStep(0)
         setNotice(null)
         void createSchedule()
@@ -475,6 +492,7 @@ export function Assignments() {
       disabled: busy,
       pressed: deleteStep > 0,
       onClick: () => {
+        setEditor(null)
         setNotice(null)
         setDeleteStep(1)
       },
@@ -538,14 +556,6 @@ export function Assignments() {
 
         <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="relative min-h-full" style={{ height: Math.max(laneCount * LANE_HEIGHT + 8, 120) }}>
-            {Array.from({ length: laneCount }, (_, lane) => (
-              <span
-                key={lane}
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 z-0 rounded-md bg-stone-200"
-                style={{ top: lane * LANE_HEIGHT + 14, height: LANE_HEIGHT - 10 }}
-              />
-            ))}
             {Array.from({ length: WINDOW_DAYS * 24 - 1 }, (_, index) => {
               const hour = index + 1
               const dayChange = hour % 24 === 0
@@ -578,7 +588,7 @@ export function Assignments() {
                   title={bar.mission.name}
                   aria-pressed={selected}
                   onClick={() => openMission(bar.mission, bar.day)}
-                  className={`absolute z-10 flex items-center overflow-hidden rounded-md px-1 text-start text-[10px] font-medium ${missionTone(filled, selected)}`}
+                  className={`absolute z-10 flex items-center overflow-hidden rounded-md px-1.5 text-start text-xs font-medium ${missionTone(filled, selected)}`}
                   style={barFrame(bar)}
                 >
                   <span className="truncate">{bar.mission.name}</span>
@@ -604,7 +614,7 @@ export function Assignments() {
         </div>
       </div>
 
-      <aside dir="rtl" className="flex w-[42%] min-w-0 shrink-0 flex-col gap-0.5 overflow-y-auto overscroll-contain border-l border-stone-200 pl-2">
+      <aside dir="rtl" className="flex w-[36%] min-w-32 max-w-72 shrink-0 flex-col gap-0.5 overflow-y-auto overscroll-contain border-l border-stone-200 pl-2">
         <p className={`m-0 text-xs font-semibold ${selectedDay === todayKey ? 'text-emerald-700' : 'text-stone-400'}`}>{dayLabel(selectedDay, todayKey)} · {shortDate(selectedDay)}</p>
         {dayMissions.length === 0 ? (
           <p className="m-0 text-xs text-stone-400">אין משימות</p>
@@ -700,11 +710,11 @@ export function Assignments() {
                 <p className="m-0 text-sm text-emerald-800">אין משתמשים</p>
               ) : roster.map((person) => (
                 <button
-                  key={person.uId}
+                  key={person.name}
                   type="button"
-                  aria-pressed={pickedUser === person.uId}
-                  onClick={() => setPickedUser(person.uId)}
-                  className={choiceClass(pickedUser === person.uId)}
+                  aria-pressed={pickedUser === person.name}
+                  onClick={() => setPickedUser(person.name)}
+                  className={choiceClass(pickedUser === person.name)}
                 >
                   {person.name}
                 </button>
@@ -748,11 +758,11 @@ export function Assignments() {
                 <p className="m-0 text-sm text-emerald-800">אין משתמשים</p>
               ) : roster.map((person) => (
                 <button
-                  key={person.uId}
+                  key={person.name}
                   type="button"
-                  aria-pressed={pickedUser === person.uId}
-                  onClick={() => setPickedUser(person.uId)}
-                  className={choiceClass(pickedUser === person.uId)}
+                  aria-pressed={pickedUser === person.name}
+                  onClick={() => setPickedUser(person.name)}
+                  className={choiceClass(pickedUser === person.name)}
                 >
                   {person.name}
                 </button>

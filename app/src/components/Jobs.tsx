@@ -2,13 +2,12 @@ import { faCalendar, faPen, faPlus, faSquareCheck, faTrash } from '@fortawesome/
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
-  RANKS,
   WEEKDAYS,
   WEEKDAY_LABELS,
   type JobRecord,
   type MissionRecord,
   type QualificationRecord,
-  type Rank,
+  type RankRecord,
   type Weekday,
 } from '@shared/systemTypes.tsx'
 import { getFairnessTable } from '../../services/scheduleService.tsx'
@@ -17,7 +16,7 @@ import { Button } from './ButtonComponent.tsx'
 import { JobCard } from './cards/JobCard.tsx'
 import { PopupComponent } from './PopupComponent.tsx'
 import { TimeSwipe } from './TimeSwipe.tsx'
-import { createJob, deleteJob, listJobs, listQualifications, updateJob } from '../../services/jobService.tsx'
+import { createJob, deleteJob, listJobs, listQualifications, listRanks, updateJob } from '../../services/jobService.tsx'
 
 const fieldClass = 'rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-base text-emerald-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100'
 
@@ -68,6 +67,7 @@ function DateField({
 export function Jobs() {
   const [jobs, setJobs] = useState<MissionRecord[] | null>(null)
   const [roles, setRoles] = useState<JobRecord[]>([])
+  const [ranks, setRanks] = useState<RankRecord[]>([])
   const [catalog, setCatalog] = useState<QualificationRecord[]>([])
   const [message, setMessage] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
@@ -86,21 +86,25 @@ export function Jobs() {
   const [requiredMembers, setRequiredMembers] = useState('1')
   const [startHour, setStartHour] = useState('08:00')
   const [endHour, setEndHour] = useState('16:00')
-  const [minRank, setMinRank] = useState<Rank>('חייל')
-  const [maxRank, setMaxRank] = useState<Rank>('מ״פ')
+  const [minRank, setMinRank] = useState('')
+  const [maxRank, setMaxRank] = useState('')
   const [qualifications, setQualifications] = useState<string[]>([])
   const [requireBreak, setRequireBreak] = useState(true)
 
   const load = useCallback(async () => {
     try {
-      const [nextJobs, nextCatalog, nextRoles] = await Promise.all([
+      const [nextJobs, nextCatalog, nextRanks, nextRoles] = await Promise.all([
         listJobs(),
         listQualifications(),
+        listRanks(),
         getFairnessTable().then((table) => table.jobs).catch(() => [] as JobRecord[]),
       ])
       setJobs(nextJobs)
       setCatalog(nextCatalog)
+      setRanks(nextRanks)
       setRoles(nextRoles)
+      setMinRank((current) => current || nextRanks[0]?.name || '')
+      setMaxRank((current) => current || nextRanks[nextRanks.length - 1]?.name || nextRanks[0]?.name || '')
       setMessage(null)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'טעינת המשימות נכשלה')
@@ -120,11 +124,16 @@ export function Jobs() {
     setRequiredMembers('1')
     setStartHour('08:00')
     setEndHour('16:00')
-    setMinRank('חייל')
-    setMaxRank('מ״פ')
+    setMinRank(ranks[0]?.name || '')
+    setMaxRank(ranks[ranks.length - 1]?.name || ranks[0]?.name || '')
     setQualifications([])
     setRequireBreak(true)
     setFormError(null)
+  }
+
+  const rankOrder = (name: string): number => {
+    const found = ranks.find((rank) => rank.name === name)
+    return found ? found.rankId : Number.POSITIVE_INFINITY
   }
 
   const openCreate = () => {
@@ -211,7 +220,7 @@ export function Jobs() {
       setFormError('מספר הנדרשים אינו תקין')
       return
     }
-    if (RANKS.indexOf(minRank) > RANKS.indexOf(maxRank)) {
+    if (rankOrder(minRank) > rankOrder(maxRank)) {
       setFormError('הדרגה המזערית גבוהה מהמרבית')
       return
     }
@@ -267,6 +276,10 @@ export function Jobs() {
         return next
       })
       setInfoId((current) => current && removed.includes(current) ? null : current)
+      if (editing !== null && editing !== 'new' && removed.includes(editing.id)) {
+        setEditing(null)
+        resetForm()
+      }
       setPending(false)
       if (removed.length > 0) await load()
     }
@@ -425,14 +438,14 @@ export function Jobs() {
           </div>
           <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
             דרגה מזערית
-            <select className={fieldClass} value={minRank} onChange={(event) => setMinRank(event.target.value as Rank)} disabled={pending}>
-              {RANKS.map((rank) => <option key={rank} value={rank}>{rank}</option>)}
+            <select className={fieldClass} value={minRank} onChange={(event) => setMinRank(event.target.value)} disabled={pending}>
+              {ranks.map((rank) => <option key={rank.id} value={rank.name}>{rank.name}</option>)}
             </select>
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
             דרגה מרבית
-            <select className={fieldClass} value={maxRank} onChange={(event) => setMaxRank(event.target.value as Rank)} disabled={pending}>
-              {RANKS.map((rank) => <option key={rank} value={rank}>{rank}</option>)}
+            <select className={fieldClass} value={maxRank} onChange={(event) => setMaxRank(event.target.value)} disabled={pending}>
+              {ranks.map((rank) => <option key={rank.id} value={rank.name}>{rank.name}</option>)}
             </select>
           </label>
           <fieldset className="flex flex-col gap-2 border-0 p-0">

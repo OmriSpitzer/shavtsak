@@ -1,5 +1,6 @@
 import { Schema, model, type Model } from 'mongoose';
 
+// Assignment doc type
 export type AssignmentDocument = {
   memberId: string
   jobId: string
@@ -26,6 +27,7 @@ const assignments = new Schema<AssignmentDocument, AssignmentModel>({
   timestamp: { type: Date, required: true, default: Date.now },
 }, { collection: 'assignments' });
 
+// Indexes
 assignments.index({ jobId: 1, day: 1, memberId: 1 }, { unique: true });
 assignments.index({ day: 1 });
 assignments.index({ timestamp: 1 });

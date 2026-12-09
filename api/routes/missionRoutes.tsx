@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Assignments } from '../db/assignments.ts';
 import { Jobs } from '../db/jobs.ts';
+import { MilitaryRanks } from '../db/militaryRanks.ts';
 import { Mission, Missions } from '../db/missions.ts';
 import { Qualifications } from '../db/qualifications.ts';
 import { sendError } from '../globals.ts';
@@ -42,6 +43,16 @@ async function readMission(body: unknown, id = ''): Promise<Mission> {
   const mission = new Mission(raw);
   if (!OBJECT_ID.test(mission.jobId) || !(await Jobs.findById(mission.jobId).lean())) {
     throw new MissionError(400, 'job_missing', 'התפקיד אינו קיים');
+  }
+  const ranks = await MilitaryRanks.find().select('name rank_id').lean();
+  const byName = new Map(ranks.map((rank) => [rank.name, rank.rank_id]));
+  const minRankId = byName.get(mission.minRank);
+  const maxRankId = byName.get(mission.maxRank);
+  if (minRankId === undefined || maxRankId === undefined) {
+    throw new MissionError(400, 'rank_invalid', 'הדרגה אינה קיימת');
+  }
+  if (minRankId > maxRankId) {
+    throw new MissionError(400, 'rank_range_invalid', 'הדרגה המזערית גבוהה מהמרבית');
   }
   if (mission.qualifications.length > 0) {
     const found = await Qualifications.distinct('name', { name: { $in: mission.qualifications } });

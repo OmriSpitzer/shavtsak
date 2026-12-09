@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { Assignments } from '../db/assignments.ts';
+import { Assignments, type AssignmentDocument } from '../db/assignments.ts';
 import { Jobs } from '../db/jobs.ts';
 import { Missions, type MissionLean } from '../db/missions.ts';
 import { Users } from '../db/users.ts';
@@ -36,6 +36,7 @@ const dateToDayKey = (value: Date): string => {
   const day = String(value.getDate()).padStart(2, '0');
   return `${value.getFullYear()}-${month}-${day}`;
 }
+
 
 function storedDay(assignment: { day?: string, timestamp: Date }): string {
   if (assignment.day && dayKeyToDate(assignment.day)) return assignment.day;
@@ -86,6 +87,110 @@ const readSchedule = async (): Promise<ScheduleData> => {
   };
 }
 
+
+function travelStatus(value: string): PresenceStatus {
+  if (value === 'miluim' || value === 'go' || value === 'return') return value;
+  return 'home';
+}
+
+function clockHour(value: number): number {
+  if (!Number.isInteger(value) || value < 0 || value > 23) return 0;
+  return value;
+}
+
+function dayStamp(day: string): Date {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(year, month - 1, date, 12, 0, 0, 0);
+}
+
+function shiftEnded(day: string, startHour: string, endHour: string): boolean {
+  const range = new Opening('', '', day, 0, startHour, endHour, '', '', [], false, '').range();
+  return range !== null && Date.now() >= range.end;
+}
+
+function toSchedulerUser(user: UserDocument): SchedulerUser {
+  return {
+    name: user.name,
+    rank: user.rank,
+    qualifications: user.qualifications ?? [],
+    statusTimestamp: user.status_timestamp,
+    status: user.status === 'miluim' ? 'miluim' : 'home',
+    statusTomorrow: travelStatus(user.status_tomorrow),
+    statusTomorrowHours: clockHour(user.status_tomorrow_hours),
+    statusDayAfterTomorrow: travelStatus(user.status_day_after_tomorrow),
+    statusDayAfterTomorrowHours: clockHour(user.status_day_after_tomorrow_hours),
+  };
+}
+
+function toSchedulerJob(mission: MissionDocument & { _id: unknown }): SchedulerJob {
+  return {
+    id: String(mission._id),
+    name: mission.name,
+    fairnessJobId: mission.jobId,
+    days: scheduledDays(mission),
+    requiredMembers: mission.requiredMembers,
+    startHour: mission.startHour,
+    endHour: mission.endHour,
+    minRank: mission.minRank,
+    maxRank: mission.maxRank,
+    qualifications: mission.qualifications ?? [],
+    requireBreak: mission.requireBreak !== false,
+  };
+}
+
+function existingSeats(assignments: (AssignmentDocument & { _id: unknown })[]): SchedulerAssignment[] {
+  const groups = new Map<string, { jobId: string, day: string, rows: (AssignmentDocument & { _id: unknown })[] }>();
+  for (const assignment of assignments) {
+    const day = storedDay(assignment);
+    const key = `${assignment.jobId}\0${day}`;
+    const group = groups.get(key) ?? { jobId: assignment.jobId, day, rows: [] };
+    group.rows.push(assignment);
+    groups.set(key, group);
+  }
+  const seats: SchedulerAssignment[] = [];
+  for (const group of groups.values()) {
+    const rows = [...group.rows].sort((left, right) => String(left._id).localeCompare(String(right._id)));
+    rows.forEach((assignment, slot) => {
+      seats.push({
+        memberId: assignment.memberId,
+        jobId: group.jobId,
+        day: group.day,
+        slot,
+        done: assignment.done,
+      });
+    });
+  }
+  return seats;
+}
+
+async function createSchedule(): Promise<{ assignmentCount: number, day: string | null }> {
+  const [users, missions, ranks, assignments] = await Promise.all([
+    Users.find().lean(),
+    Missions.find().lean(),
+    MilitaryRanks.find().lean(),
+    Assignments.find().lean(),
+  ]);
+  const jobs = missions.map((mission) => toSchedulerJob(mission));
+  const created = Scheduler.create({
+    users: users.map((user) => toSchedulerUser(user)),
+    jobs,
+    ranks: ranks.map((rank) => ({ name: rank.name, rankId: rank.rank_id })),
+    doneAssignments: existingSeats(assignments),
+  });
+  if (created.length === 0) return { assignmentCount: 0, day: null };
+  const missionById = new Map(jobs.map((job) => [job.id, job]));
+  await Assignments.insertMany(created.map((assignment) => {
+    const mission = missionById.get(assignment.jobId);
+    return {
+      memberId: assignment.memberId,
+      jobId: assignment.jobId,
+      day: assignment.day,
+      done: mission ? shiftEnded(assignment.day, mission.startHour, mission.endHour) : false,
+      timestamp: dayStamp(assignment.day),
+    };
+  }));
+  const day = created.map((assignment) => assignment.day).sort()[0] ?? null;
+  return { assignmentCount: created.length, day };
 
 // Convert a day and time to milliseconds
 const dayTimeToMiliseconds = (date: string, time: string): number => {
@@ -185,7 +290,22 @@ router.get('/', async (_req: Request, res: Response) => {
   }
 });
 
+    // Create a schedule
+router.post('/', async (_req: Request, res: Response) => {
+  try {
+    res.json(await createSchedule());
+  } catch (error) {
+    if (isDuplicate(error)) {
+      sendError(res, 409, 'already_assigned', 'המשתמש כבר משובץ למשימה זו');
+      return;
+    }
+    fail(res, error, 'יצירת השיבוץ נכשלה');
+  }
+});
+
+
 // Delete the schedule (deletes tomorrow and the two days after it)
+
 router.delete('/', async (_req: Request, res: Response) => {
   // Get the next 3 days
   const days = [1, 2, 3].map((offset) => {
@@ -252,7 +372,6 @@ router.get('/fairness', async (_req: Request, res: Response) => {
     // Create the rows
     const rows = users
       .map((user) => ({
-        uId: user.u_id,
         name: user.name,
         counts: columns.map((job) => countBy.get(`${user.u_id}\0${job.id}`) ?? 0),
       }))

@@ -9,7 +9,7 @@ export async function emptyDatabase() {
   if (!database) throw new Error('MongoDB is not connected');
   const collections = await database.listCollections().toArray();
   for (const collection of collections) {
-    if (collection.name.startsWith('system.')) continue;
+    if (collection.name.startsWith('system.') || collection.name === 'assignments') continue;
     const result = await database.collection(collection.name).deleteMany({});
     console.log(`${collection.name}: ${result.deletedCount}`);
   }

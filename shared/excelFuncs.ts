@@ -3,7 +3,6 @@ import type { ScheduleSlot } from './systemTypes.tsx'
 
 export type UserExcelRow = {
   name: string
-  u_id: string
   rank: string | null
   qualifications: readonly string[]
   days?: Readonly<Record<string, string>> | ReadonlyMap<string, string>
@@ -59,9 +58,19 @@ export function exportAssignmentsExcel(slots: readonly ScheduleSlot[]): void {
   XLSX.writeFile(book, 'שיבוצים.xlsx')
 }
 
-// Import users from an Excel sheet
-export const importUsersExcel = (file: File) => {
-  // TODO: Import users from an Excel sheet
+// Read the first sheet of an Excel file as rows.
+export async function readFirstSheet(file: File): Promise<unknown[][]> {
+  try {
+    const book = XLSX.read(await file.arrayBuffer(), { type: 'array' })
+    const sheetName = book.SheetNames[0]
+    if (!sheetName) throw new Error('הקובץ אינו תקין')
+    const rows = XLSX.utils.sheet_to_json<unknown[]>(book.Sheets[sheetName], { header: 1, defval: '', raw: true })
+    if (rows.length === 0) throw new Error('הקובץ אינו תקין')
+    return rows
+  } catch (error) {
+    if (error instanceof Error && error.message === 'הקובץ אינו תקין') throw error
+    throw new Error('הקובץ אינו תקין')
+  }
 }
 
 function dayEntries(days: UserExcelRow['days']): [string, string][] {
@@ -78,9 +87,9 @@ function dayStatus(value: string): string {
   return value
 }
 
-// Download every user: name, id, rank, qualifications, and each day.
+// Download every user: name, rank, qualifications, and each day.
 export function exportUsersExcel(users: readonly UserExcelRow[]): void {
-  const people = [...users].sort((left, right) => left.name.localeCompare(right.name, 'he') || left.u_id.localeCompare(right.u_id))
+  const people = [...users].sort((left, right) => left.name.localeCompare(right.name, 'he'))
   const qualifications: string[] = []
   const dates: string[] = []
   for (const person of people) {
@@ -93,24 +102,23 @@ export function exportUsersExcel(users: readonly UserExcelRow[]): void {
   }
   qualifications.sort((left, right) => left.localeCompare(right, 'he'))
   dates.sort((left, right) => left.localeCompare(right))
-  const header = ['name', 'u_id', 'rank', ...qualifications, ...dates.map(displayDate)]
+  const header = ['name', 'rank', ...qualifications, ...dates.map(displayDate)]
   const rows = people.map((person) => {
     const held = new Set(person.qualifications)
     const byDay = new Map(dayEntries(person.days))
     return [
       person.name,
-      person.u_id,
       person.rank ?? '',
-      ...qualifications.map((name) => held.has(name) ? name : ''),
+      ...qualifications.map((name) => held.has(name) ? 'V' : ''),
       ...dates.map((day) => dayStatus(byDay.get(day) ?? '')),
     ]
   })
   const sheet = XLSX.utils.aoa_to_sheet([header, ...rows])
-  sheet['!cols'] = header.map((label, index) => ({ wch: index < 3 ? 18 : Math.max(12, label.length + 2) }))
+  sheet['!cols'] = header.map((label, index) => ({ wch: index < 2 ? 18 : Math.max(12, label.length + 2) }))
   const book = XLSX.utils.book_new()
   book.Workbook = { Views: [{ RTL: true }] }
   XLSX.utils.book_append_sheet(book, sheet, 'משתמשים')
-  XLSX.writeFile(book, 'משתמשים.xlsx')
+  XLSX.writeFile(book, 'sadak.xlsx')
 }
 
 export type FairnessExportMission = {

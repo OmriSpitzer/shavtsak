@@ -8,7 +8,7 @@ Do not change comments already created.
 
 ## Docs
 
-One scheduler for the unit. ניהול שיבוצים opens on today and tomorrow. Arrows move that window. A mission with an assignee is light green, and a mission with none is light red. The selected mission is a darker shade, and neighboring bars keep a small gap. שינוי and מחיקה are available once a mission is selected. יצירת שיבוץ runs on the first click. A panel on the right lists that day's missions, and choosing one opens a compact detail row under the name. Fairness keeps job counts near the mean. The assignment weight breaks ties and defaults to 1. Each user sees their impact. Entry by `u_id` loads everything for that user once. A loader covers the wait.
+One scheduler for the unit. ניהול שיבוצים opens on today and tomorrow. Arrows move that window. A mission with an assignee is light green, and a mission with none is light red. The selected mission is a darker shade, and neighboring bars keep a small gap. שינוי and מחיקה are available once a mission is selected. יצירת שיבוץ runs on the first click. A panel on the right lists that day's missions, and choosing one opens a compact detail row under the name. Fairness keeps job counts near the mean. The assignment weight breaks ties and defaults to 1. Each user sees their impact. Entry by name loads everything for that user once. A loader covers the wait.
 
 | Doc | Purpose |
 | --- | --- |
@@ -33,8 +33,8 @@ The client reaches data only through the API. ניהול משימות creates, u
 
 - UI text is Hebrew and right to left. Code, paths, collections, and docs stay English.
 - Any viewport opens the app. A wide screen does not set an error and does not close the scheduler.
-- Entry accepts `u_id`. `LoadingPage` is the only screen until the stub payload arrives. A failed entry stays on the loader with a Hebrew retry.
-- Ranks, low to high: חייל, מ״כ, סמל, מ״מ, רס״פ, מ״פ, סמ״פ, סמג״ד, מג״ד. Jobs set a minimum and a maximum in that order. Scheduling compares the catalog rank id.
+- Entry accepts a unique name. `LoadingPage` is the only screen until the stub payload arrives. A failed entry stays on the loader with a Hebrew retry.
+- Ranks, low to high: חייל, מפקד, סמל, מ״מ, רס״פ, מ״פ, סמ״פ, סמג״ד, מג״ד. Jobs set a minimum and a maximum in that order. Scheduling compares the catalog rank id.
 - A required qualification must already be achieved. A home day is not assigned, except the home day after miluim, and only through the home maximum work time. The first miluim day after home starts at or after the miluim minimum work time. Both times are clock times. The schedule start and end dates bound the period. A person with a rank is placed.
 - Eligibility is one shared function. The server runs it again before saving.
 - Fairness is first: move the member furthest below the mean. The assignment weight decides a tie and defaults to 1. Done assignments stay and count toward that mean. Impact is visible to that user.

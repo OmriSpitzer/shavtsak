@@ -1,12 +1,169 @@
 import { Router } from 'express';
 import { Assignments } from '../db/assignments.ts';
+import { Jobs } from '../db/jobs.ts';
 import { MilitaryRanks } from '../db/militaryRanks.ts';
-import { Qualifications } from '../db/qualifications.ts';
-import { Users } from '../db/users.ts';
+import { Users, type UserDocuments } from '../db/users.ts';
 import { sendError } from '../globals.ts';
-import { RANKS, type DayStatus, type DirectoryUser, type Rank } from '../../shared/systemTypes.tsx';
+import { type DayStatus, type DirectoryUser, type LaterStatus, type TodayStatus, type UserDirectory } from '../../shared/systemTypes.tsx';
 
 const router = Router();
+
+// Hebrew normalization
+const normalizeLabel = (value: string): string => {
+  return value.trim().replace(/["'\u05F4\u201C\u201D]/g, '\u05F4');
+}
+
+// Get all rank with their colors as map
+const rankColors = async (): Promise<Map<string, string | null>> => {
+  const ranks = await MilitaryRanks.find().select('name color').lean();
+  return new Map(ranks.map((rank) => [rank.name, rank.color || null]));
+}
+
+// Map a user to a directory user
+const toDirectory = async (user: UserDocuments): Promise<DirectoryUser> => {
+  const colors = await rankColors();
+
+  return {
+    name: user.name,
+    authenticationId: '',
+    rank: user.rank ?? null,
+    rankColor: user.rank ? colors.get(user.rank) ?? null : null,
+    qualifications: user.qualifications ?? [],
+    days: daysRecord(user.days),
+    status: user.status ?? 'home',
+    statusTomorrow: user.status_tomorrow ?? 'home',
+    statusTomorrowHours: user.status_tomorrow_hours ?? 0,
+    statusDayAfter: user.status_day_after_tomorrow ?? 'home',
+    statusDayAfterHours: user.status_day_after_tomorrow_hours ?? 0,
+  };
+};
+
+// Return all users
+router.get('/', async (_req, res) => {
+  try {
+    const users = await Users.find().lean();
+
+    // Check if the status is current
+    let statusCurrent = false;
+    if (users.length !== 0) {
+      const now = new Date();
+      statusCurrent = users.every((user) =>
+        user.status_timestamp != null
+        && user.status_timestamp.toDateString() === now.toDateString()
+      );
+    }
+
+    // Find the latest status timestamp
+    let latest: Date | null = null;
+    for (const user of users) {
+      const stamp = user.status_timestamp;
+      if (stamp == null) continue;
+      if (!latest || stamp > latest) latest = stamp;
+    }
+
+    // Map users to directory users and sort by name
+    const directoryUsers = await Promise.all(
+      users.map((user) => toDirectory(user as UserDocuments)),
+    );
+    const body: UserDirectory = {
+      users: directoryUsers.sort((left, right) => left.name.localeCompare(right.name, 'he')),
+      statusCurrent,
+      statusUpdatedAt: latest ? latest.toISOString() : null,
+    };
+
+    res.json(body);
+  } catch (error) {
+    console.error(error);
+    sendError(res, 500, 'users_failed', 'טעינת המשתמשים נכשלה');
+  }
+});
+
+// Create a user
+router.post('/', async (req, res) => {
+  try {
+    // Read the name
+    const name = req.body?.name ?? '';
+    if (name === '') throw new UserError(400, 'name_missing', 'שם חסר');
+
+    // Read the rank
+    const rank = normalizeLabel(req.body?.rank ?? '');
+    if (rank === '') throw new UserError(400, 'rank_missing', 'הדרגה חסרה');
+
+    // Read qualifications
+    const qualifications = req.body?.qualifications ?? [];
+
+    // Create the user
+    const created = await Users.create({ name, rank, qualifications });
+    
+    res.status(201).json(await toDirectory(created as UserDocuments));
+  } catch (error) {
+    console.error(error);
+    sendError(res, 500, 'user_failed', 'יצירת המשתמש נכשלה');
+  }
+});
+
+// Update a user
+router.put('/:name', async (req, res) => {
+  try {
+    // Read the current name
+    const currentName = decodeURIComponent(req.params.name ?? '');
+    if (currentName === '') throw new UserError(404, 'user_missing', 'המשתמש אינו קיים');
+
+    // Read the new name
+    const changeName = req.body?.name ?? '';
+    if (changeName === '') throw new UserError(400, 'name_missing', 'שם חסר');
+
+    // Read the rank
+    const rank = normalizeLabel(req.body?.rank ?? '');
+    if (rank === '') throw new UserError(400, 'rank_missing', 'הדרגה חסרה');
+
+    // Read qualifications
+    const qualifications = req.body?.qualifications ?? [];
+
+    // Update the user
+    const updatedUser = await Users.findOneAndUpdate(
+      { name: currentName },
+      { name: changeName, rank, qualifications },
+      { returnDocument: 'after', runValidators: true },
+    ).lean();
+
+    // Check if the user was found
+    if (!updatedUser) throw new UserError(404, 'user_missing', 'המשתמש אינו קיים');
+
+    // Update the assignments
+    if (changeName !== currentName) {
+      await Assignments.updateMany({ memberId: currentName }, { $set: { memberId: changeName } });
+    }
+    
+    res.json(await toDirectory(updatedUser as UserDocuments));
+  } catch (error) {
+    console.error(error);
+    sendError(res, 500, 'user_failed', 'עדכון המשתמש נכשל');
+  }
+});
+
+// Delete a user and the assignments that point at them.
+router.delete('/:name', async (req, res) => {
+  try {
+    // Read the name
+    const name = decodeURIComponent(req.params.name ?? '');
+    if (name === '') throw new UserError(404, 'user_missing', 'המשתמש אינו קיים');
+
+    // Delete the user
+    const removedUser = await Users.findOneAndDelete({ name }).lean();
+    if (!removedUser) throw new UserError(404, 'user_missing', 'המשתמש אינו קיים');
+
+    // Delete the assignments associated with the user
+    await Assignments.deleteMany({ memberId: name });
+    
+    res.status(204).end();
+  } catch (error) {
+    console.error(error);
+    sendError(res, 500, 'user_failed', 'מחיקת המשתמש נכשלה');
+  }
+});
+
+
 
 class UserError extends Error {
   readonly status: number;
@@ -19,9 +176,9 @@ class UserError extends Error {
   }
 }
 
-function routeId(value: string | string[] | undefined): string {
-  const id = Array.isArray(value) ? value[0] ?? '' : value ?? '';
-  return decodeURIComponent(id);
+function routeName(value: string | string[] | undefined): string {
+  const name = Array.isArray(value) ? value[0] ?? '' : value ?? '';
+  return decodeURIComponent(name);
 }
 
 function fail(res: Parameters<typeof sendError>[0], error: unknown, fallback: string): void {
@@ -30,146 +187,246 @@ function fail(res: Parameters<typeof sendError>[0], error: unknown, fallback: st
     return;
   }
   if (error && typeof error === 'object' && 'code' in error && error.code === 11000) {
-    sendError(res, 409, 'user_exists', 'ת.ז כבר קיימת');
+    sendError(res, 409, 'user_exists', 'שם כבר קיים');
     return;
   }
   console.error(error);
   sendError(res, 500, 'user_failed', fallback);
 }
 
-function daysRecord(days: unknown): Record<string, DayStatus> {
-  const source = days instanceof Map ? Object.fromEntries(days) : days;
-  if (!source || typeof source !== 'object') return {};
-  const record: Record<string, DayStatus> = {};
-  for (const [key, value] of Object.entries(source)) {
-    if (value === 'home' || value === 'miluim') record[key] = value;
+function daysRecord(days: UserDocuments['days']): Record<string, DayStatus> {
+  if (days instanceof Map) return Object.fromEntries(days);
+  return days ?? {};
+}
+
+
+
+const TODAY_STATUS: Record<string, TodayStatus> = {
+  'בסיס': 'miluim',
+  'בית': 'home',
+}
+
+const LATER_STATUS: Record<string, LaterStatus> = {
+  'בסיס': 'miluim',
+  'בית': 'home',
+  'יוצא': 'go',
+  'יוצא הביתה': 'go',
+  'חוזר': 'return',
+  'חוזר לבסיס': 'return',
+}
+
+function cellText(value: unknown): string {
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return '';
+}
+
+function sheetColumn(header: readonly string[], label: string, from = 0): number {
+  const index = header.findIndex((item, column) => column >= from && item.startsWith(label));
+  if (index < 0) throw new UserError(400, 'sheet_invalid', 'הקובץ אינו תקין');
+  return index;
+}
+
+function readPresence<T extends string>(value: unknown, allowed: Record<string, T>, who: string): T {
+  const status = allowed[cellText(value)];
+  if (!status) throw new UserError(400, 'status_invalid', `הנוכחות של ${who} אינה תקינה`);
+  return status;
+}
+
+function readHour(value: unknown, who: string, required: boolean): number {
+  if (typeof value === 'number' && value > 0 && value < 1) return readHour(Math.round(value * 24), who, required);
+  const text = cellText(value);
+  if (text === '') {
+    if (required) throw new UserError(400, 'hour_missing', `שעת היציאה/חזרה של ${who} חסרה`);
+    return 0;
   }
-  return record;
-}
-
-function readName(value: unknown): string {
-  if (typeof value !== 'string' || value.trim() === '') throw new UserError(400, 'name_missing', 'שם חסר');
-  return value.trim();
-}
-
-function readId(value: unknown): string {
-  if (typeof value !== 'string' || value.trim() === '') throw new UserError(400, 'id_missing', 'ת.ז חסרה');
-  return value.trim();
-}
-
-function readRank(value: unknown): Rank | null {
-  if (value == null || value === '') return null;
-  if (typeof value === 'string' && (RANKS as readonly string[]).includes(value)) return value as Rank;
-  throw new UserError(400, 'rank_invalid', 'הדרגה אינה קיימת');
-}
-
-async function readQualifications(value: unknown): Promise<string[]> {
-  if (value == null) return [];
-  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
-    throw new UserError(400, 'qualifications_invalid', 'ההכשרות אינן תקינות');
+  const hour = /^\d{1,2}:\d{2}$/.test(text) ? Number(text.slice(0, text.indexOf(':'))) : Number(text);
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
+    throw new UserError(400, 'hour_invalid', `שעת היציאה/חזרה של ${who} אינה תקינה`);
   }
-  const names = [...new Set(value.map((item) => item.trim()).filter((item) => item !== ''))];
-  if (names.length === 0) return [];
-  const found = await Qualifications.distinct('name', { name: { $in: names } });
-  if (found.length !== names.length) throw new UserError(400, 'qualification_missing', 'הכשרה אינה קיימת');
-  return names;
+  return hour;
 }
 
-function readDays(value: unknown): Record<string, DayStatus> {
-  if (value == null) return {};
-  if (typeof value !== 'object' || Array.isArray(value)) throw new UserError(400, 'days_invalid', 'הימים אינם תקינים');
-  const record: Record<string, DayStatus> = {};
-  for (const [key, status] of Object.entries(value)) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || (status !== 'home' && status !== 'miluim')) {
-      throw new UserError(400, 'days_invalid', 'הימים אינם תקינים');
+type StatusUpdate = {
+  name: string
+  status: 'home' | 'miluim'
+  status_tomorrow: LaterStatus
+  status_tomorrow_hours: number
+  status_day_after_tomorrow: LaterStatus
+  status_day_after_tomorrow_hours: number
+}
+
+function readStatusRows(rows: unknown, people: readonly { name: string }[]): StatusUpdate[] {
+  if (!Array.isArray(rows) || rows.length === 0 || rows.some((row) => !Array.isArray(row))) {
+    throw new UserError(400, 'sheet_invalid', 'הקובץ אינו תקין');
+  }
+  const header = (rows[0] as unknown[]).map(cellText);
+  const nameCol = sheetColumn(header, 'חייל');
+  const todayCol = sheetColumn(header, 'נוכחות היום');
+  const tomorrowCol = sheetColumn(header, 'נוכחות למחר');
+  const tomorrowHourCol = sheetColumn(header, 'שעת יציאה/חזרה');
+  const afterCol = sheetColumn(header, 'נוכחות ליום שאחרי');
+  const afterHourCol = sheetColumn(header, 'שעת יציאה/חזרה', tomorrowHourCol + 1);
+  const byName = new Map(people.map((person) => [person.name, person]));
+  const updates: StatusUpdate[] = [];
+  const seen = new Set<string>();
+  for (const row of rows.slice(1) as unknown[][]) {
+    const name = cellText(row[nameCol]);
+    if (name === '') continue;
+    const todayText = cellText(row[todayCol]);
+    const tomorrowText = cellText(row[tomorrowCol]);
+    const afterText = cellText(row[afterCol]);
+    if (todayText === '' && tomorrowText === '' && afterText === '') continue;
+    const status = readPresence(todayText, TODAY_STATUS, name);
+    const statusTomorrow = readPresence(tomorrowText, LATER_STATUS, name);
+    const statusAfter = readPresence(afterText, LATER_STATUS, name);
+    const person = byName.get(name);
+    if (!person) throw new UserError(400, 'user_missing', `${name} אינו קיים`);
+    if (seen.has(person.name)) throw new UserError(400, 'user_duplicate', `${name} מופיע יותר מפעם אחת`);
+    seen.add(person.name);
+    updates.push({
+      name: person.name,
+      status,
+      status_tomorrow: statusTomorrow,
+      status_tomorrow_hours: readHour(row[tomorrowHourCol], name, statusTomorrow === 'go' || statusTomorrow === 'return'),
+      status_day_after_tomorrow: statusAfter,
+      status_day_after_tomorrow_hours: readHour(row[afterHourCol], name, statusAfter === 'go' || statusAfter === 'return'),
+    });
+  }
+  return updates;
+}
+
+
+
+
+
+
+
+
+
+type UserImportRow = {
+  name: string
+  rank: string | null
+  qualifications: string[]
+}
+
+function markedJob(value: unknown): boolean {
+  const text = cellText(value).toLowerCase();
+  return text === 'v';
+}
+
+function readImportRows(
+  rows: unknown,
+  ranks: ReadonlyMap<string, string>,
+  jobs: ReadonlyMap<string, string>,
+): UserImportRow[] {
+  if (!Array.isArray(rows) || rows.length === 0 || rows.some((row) => !Array.isArray(row))) {
+    throw new UserError(400, 'sheet_invalid', 'הקובץ אינו תקין');
+  }
+  const header = (rows[0] as unknown[]).map(cellText);
+  const nameCol = sheetColumn(header, 'חייל');
+  const rankCol = sheetColumn(header, 'תפקיד');
+  const jobCols: { index: number, name: string }[] = [];
+  for (let index = 0; index < header.length; index += 1) {
+    if (index === nameCol || index === rankCol) continue;
+    const label = header[index];
+    if (label === '') continue;
+    const job = jobs.get(normalizeLabel(label));
+    if (!job) throw new UserError(400, 'job_missing', `המשימה ${label} אינה קיימת`);
+    jobCols.push({ index, name: job });
+  }
+  const imports: UserImportRow[] = [];
+  const seen = new Set<string>();
+  for (const row of rows.slice(1) as unknown[][]) {
+    const name = cellText(row[nameCol]);
+    if (name === '') continue;
+    if (seen.has(name)) throw new UserError(400, 'user_duplicate', `${name} מופיע יותר מפעם אחת`);
+    seen.add(name);
+    const rankText = cellText(row[rankCol]);
+    let rank: string | null = null;
+    if (rankText !== '') {
+      rank = ranks.get(normalizeLabel(rankText)) ?? null;
+      if (!rank) throw new UserError(400, 'rank_invalid', `הדרגה של ${name} אינה קיימת`);
     }
-    record[key] = status;
+    const qualifications = jobCols
+      .filter((job) => markedJob(row[job.index]))
+      .map((job) => job.name);
+    imports.push({ name, rank, qualifications });
   }
-  return record;
+  return imports;
 }
 
-async function rankColors(): Promise<Map<string, string | null>> {
-  const ranks = await MilitaryRanks.find().lean();
-  return new Map(ranks.map((rank) => [rank.name, rank.color || null]));
-}
-
-function toDirectory(user: { name: string, u_id: string, rank?: Rank | null, qualifications?: string[], days?: unknown }, colors: Map<string, string | null>): DirectoryUser {
-  return {
-    name: user.name,
-    uId: user.u_id,
-    authenticationId: '',
-    rank: user.rank ?? null,
-    rankColor: user.rank ? colors.get(user.rank) ?? null : null,
-    qualifications: user.qualifications ?? [],
-    days: daysRecord(user.days),
-  };
-}
-
-// Return all users
-router.get('/', async (_req, res) => {
+// Import users from import_users. A v marks a job the person holds.
+router.post('/import', async (req, res) => {
   try {
-    const [users, colors] = await Promise.all([
-      Users.find().lean(),
-      rankColors(),
+    const [people, ranks, jobs] = await Promise.all([
+      Users.find().select('name').lean(),
+      MilitaryRanks.find().select('name').lean(),
+      Jobs.find().select('name').lean(),
     ]);
-    const body: DirectoryUser[] = users
-      .map((user) => toDirectory(user, colors))
-      .sort((left, right) => left.name.localeCompare(right.name, 'he') || left.uId.localeCompare(right.uId));
-    res.json(body);
+    const rankByLabel = new Map(ranks.map((rank) => [normalizeLabel(rank.name), rank.name]));
+    const jobByLabel = new Map(jobs.map((job) => [normalizeLabel(job.name), job.name]));
+    const rows = readImportRows(req.body?.rows, rankByLabel, jobByLabel);
+    const known = new Set(people.map((person) => person.name));
+    let created = 0;
+    let updated = 0;
+    const writes = [];
+    for (const row of rows) {
+      if (known.has(row.name)) {
+        writes.push({
+          updateOne: {
+            filter: { name: row.name },
+            update: { $set: { rank: row.rank, qualifications: row.qualifications } },
+          },
+        });
+        updated += 1;
+        continue;
+      }
+      writes.push({
+        insertOne: {
+          document: {
+            name: row.name,
+            rank: row.rank,
+            qualifications: row.qualifications,
+          },
+        },
+      });
+      known.add(row.name);
+      created += 1;
+    }
+    if (writes.length > 0) await Users.bulkWrite(writes);
+    res.json({ created, updated });
   } catch (error) {
-    console.error(error);
-    sendError(res, 500, 'users_failed', 'טעינת המשתמשים נכשלה');
+    fail(res, error, 'הייבוא נכשל');
   }
 });
 
-// Create a user. Days start empty unless the body sends them.
-router.post('/', async (req, res) => {
+// Import דוח 1. Update statuses for people who already exist.
+router.post('/statuses', async (req, res) => {
   try {
-    const name = readName(req.body?.name);
-    const uId = readId(req.body?.uId);
-    const rank = readRank(req.body?.rank);
-    const qualifications = await readQualifications(req.body?.qualifications);
-    const days = readDays(req.body?.days);
-    const created = await Users.create({ name, u_id: uId, rank, qualifications, days });
-    const colors = await rankColors();
-    res.status(201).json(toDirectory(created, colors));
+    const people = await Users.find().select('name').lean();
+    const updates = readStatusRows(req.body?.rows, people);
+    const now = new Date();
+    if (updates.length > 0) {
+      await Users.bulkWrite(updates.map((item) => ({
+        updateOne: {
+          filter: { name: item.name },
+          update: {
+            $set: {
+              status: item.status,
+              status_tomorrow: item.status_tomorrow,
+              status_tomorrow_hours: item.status_tomorrow_hours,
+              status_day_after_tomorrow: item.status_day_after_tomorrow,
+              status_day_after_tomorrow_hours: item.status_day_after_tomorrow_hours,
+              status_timestamp: now,
+            },
+          },
+        },
+      })));
+    }
+    res.json({ updated: updates.length });
   } catch (error) {
-    fail(res, error, 'יצירת המשתמש נכשלה');
+    fail(res, error, 'הייבוא נכשל');
   }
 });
-
-// Update a user's name, rank, qualifications, and days.
-router.put('/:uId', async (req, res) => {
-  try {
-    const uId = routeId(req.params.uId);
-    const name = readName(req.body?.name);
-    const rank = readRank(req.body?.rank);
-    const qualifications = await readQualifications(req.body?.qualifications);
-    const days = readDays(req.body?.days);
-    const updated = await Users.findOneAndUpdate(
-      { u_id: uId },
-      { name, rank, qualifications, days },
-      { returnDocument: 'after', runValidators: true },
-    ).lean();
-    if (!updated) throw new UserError(404, 'user_missing', 'המשתמש אינו קיים');
-    const colors = await rankColors();
-    res.json(toDirectory(updated, colors));
-  } catch (error) {
-    fail(res, error, 'עדכון המשתמש נכשל');
-  }
-});
-
-// Delete a user and the assignments that point at them.
-router.delete('/:uId', async (req, res) => {
-  try {
-    const uId = routeId(req.params.uId);
-    const removed = await Users.findOneAndDelete({ u_id: uId }).lean();
-    if (!removed) throw new UserError(404, 'user_missing', 'המשתמש אינו קיים');
-    await Assignments.deleteMany({ memberId: uId });
-    res.status(204).end();
-  } catch (error) {
-    fail(res, error, 'מחיקת המשתמש נכשלה');
-  }
-});
-
 export default router;
