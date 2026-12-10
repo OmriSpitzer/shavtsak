@@ -24,11 +24,6 @@ function choiceClass(selected: boolean): string {
   return `rounded-2xl border px-3 py-2 text-sm font-medium transition ${selected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-white text-emerald-900'}`
 }
 
-function displayDate(value: string): string {
-  const [year, month, day] = value.split('-')
-  if (!year || !month || !day) return ''
-  return `${day}/${month}/${year}`
-}
 
 function DateField({
   value,
