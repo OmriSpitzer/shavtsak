@@ -112,33 +112,41 @@ export class Member {
   } {
     let previous: { end: number, requireBreak: boolean } | null = null;
     let nextStart: number | null = null;
+
+    // Find the nearest shift before and after the given time range
     for (const span of this.spans) {
       if (span.end <= range.start && (previous === null || span.end > previous.end)) {
         previous = { end: span.end, requireBreak: span.requireBreak };
       }
       if (span.start >= range.end && (nextStart === null || span.start < nextStart)) nextStart = span.start;
     }
+
     return { previous, nextStart };
   }
 
+  // Check if the member is in the horizon
   inHorizon(day: string): boolean {
     return this.statusByDay.has(day);
   }
 
+  // Get the status of the member on a given day
   statusOn(day: string): PresenceStatus | null {
     return this.statusByDay.get(day) ?? null;
   }
 
-  // Status stored on the assignment. Go and return are miluim for the span that was filled.
+  // Get the duty status of the member on a given day
   dutyStatus(day: string): DayStatus | null {
     const status = this.statusOn(day);
-    if (status === 'home') return 'home';
     if (status === 'miluim' || status === 'go' || status === 'return') return 'miluim';
-    return null;
+
+    return status;
   }
 
+  // Check if the member covers the given time range
   covers(range: TimeRange): boolean {
     let cursor = range.start;
+
+    // Check if the member covers the given time range
     const intervals = [...this.presence].sort((left, right) => left.start - right.start);
     for (const interval of intervals) {
       if (interval.end <= cursor) continue;
