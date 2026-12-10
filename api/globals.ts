@@ -24,3 +24,42 @@ export function rankLevels(ranks: readonly SchedulerRank[]): Map<string, number>
 
   return levels;
 }
+
+// Convert a day string to a date
+export function dayKeyToDate(value: string | undefined): Date | null {
+  try {
+    if (!value) return null;
+    const [year, month, date] = value.split('-').map(Number);
+    const dayAsDate = new Date(year, month - 1, date);
+
+    // Check if the date is valid
+    if (dayAsDate.getFullYear() !== year ||
+      dayAsDate.getMonth() !== month - 1 || dayAsDate.getDate() !== date)
+      return null;
+
+    return dayAsDate;
+  } catch (error) {
+    return null;
+  }
+}
+
+// Convert a date to a day key
+export function dateToDayKey(value: Date): string {
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
+  return `${value.getFullYear()}-${month}-${day}`;
+}
+
+// Convert a day and time to milliseconds
+export function dayTimeToMiliseconds(date: string, time: string): number {
+  try {
+    // Convert the date and time to milliseconds
+    const [year, month, day] = date.split('-').map(Number);
+    const [h, m] = time.split(':').map(Number);
+
+    const dateTime = new Date(year, month - 1, day, h, m, 0, 0);
+    return dateTime.getTime();
+  } catch (error) {
+    return 0;
+  }
+}

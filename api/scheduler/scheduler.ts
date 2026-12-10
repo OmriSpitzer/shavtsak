@@ -13,13 +13,14 @@ import type {
 export class Scheduler {
   // Create a new schedule
   static create(input: SchedulerInput): ScheduledAssignment[] {
-    const rankIds = rankLevels(input.ranks);
-    const members = Scheduler.members(input.users, rankIds);
-    const eligibility = new Eligibility(rankIds);
-    const horizon = Scheduler.horizonOf(members);
-    const openings = Scheduler.openSlots(input.jobs, horizon, input.doneAssignments);
-    const fairness = new Fairness();
-    const cohorts = Scheduler.cohorts(members, input.jobs, eligibility);
+    const fairness = new Fairness();  // Fairness object
+    const rankIds = rankLevels(input.ranks);  // Map of rank names to their levels
+    const members = Scheduler.members(input.users, rankIds);  // Array of members objects
+
+    const eligibility = new Eligibility(rankIds);  // Eligibility object
+    const horizon = Scheduler.horizonOf(members);  // Set of days
+    const openings = Scheduler.openSlots(input.jobs, horizon, input.doneAssignments);  // Array of openings
+    const cohorts = Scheduler.cohorts(members, input.jobs, eligibility);  // Map of job IDs to arrays of members
 
     // Credit the done assignments
     Scheduler.creditDone(members, input.jobs, input.doneAssignments);
@@ -182,9 +183,8 @@ export class Scheduler {
       // Get the rank ID
       const rankId = rankIds.get(rank);
       if (rankId === undefined) continue;
-      if (!Scheduler.hasTimestamp(user.statusTimestamp)) continue;
 
-      // Create the member
+      // Create the member object
       const member = new Member({
         name: user.name,
         rank,
@@ -299,12 +299,6 @@ export class Scheduler {
       for (const day of member.horizon) days.add(day);
     }
     return days;
-  }
-
-  private static hasTimestamp(timestamp: Date | string | null): boolean {
-    if (timestamp == null || timestamp === '') return false;
-    const date = timestamp instanceof Date ? timestamp : new Date(timestamp);
-    return !Number.isNaN(date.getTime());
   }
 
   private static scarcity(
