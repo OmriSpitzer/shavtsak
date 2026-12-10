@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEv
 import { faCheck, faDownload, faFileExport, faFileImport, faPen, faPlus, faSquareCheck, faTrash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { exportUsersExcel, readFirstSheet } from '@shared/excelFuncs.ts'
-import { RANKS, type DayStatus, type DirectoryUser } from '@shared/systemTypes.tsx'
+import { type DayStatus, type DirectoryUser } from '@shared/systemTypes.tsx'
 
-import { listQualifications } from '../../services/jobService.tsx'
+import { listQualifications, listRanks } from '../../services/jobService.tsx'
 import { createUser, deleteUser, importStatuses, importUsers, listUsers, updateUser } from '../../services/userService.tsx'
 import { useBarActions, type BarAction } from './ActionBar.tsx'
 import { Button } from './ButtonComponent.tsx'
@@ -55,6 +55,7 @@ function qualificationColumns(people: DirectoryUser[], catalog: string[]): strin
 export function Users() {
   const [people, setPeople] = useState<DirectoryUser[] | null>(null)
   const [catalog, setCatalog] = useState<string[]>([])
+  const [ranks, setRanks] = useState<string[]>([])
   const [query, setQuery] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const [selecting, setSelecting] = useState(false)
@@ -82,11 +83,12 @@ export function Users() {
 
   const load = useCallback(async () => {
     try {
-      const [directory, nextCatalog] = await Promise.all([listUsers(), listQualifications()])
+      const [directory, nextCatalog, nextRanks] = await Promise.all([listUsers(), listQualifications(), listRanks()])
       setPeople(directory.users)
       setStatusCurrent(directory.statusCurrent)
       setStatusUpdatedAt(directory.statusUpdatedAt)
       setCatalog(nextCatalog.map((item) => item.name))
+      setRanks(nextRanks.map((item) => item.name))
       setMessage(null)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'טעינת המשתמשים נכשלה')
@@ -461,7 +463,7 @@ export function Users() {
               דרגה
               <select className={fieldClass} value={rank} onChange={(event) => setRank(event.target.value)} disabled={pending}>
                 <option value="">ללא דרגה</option>
-                {RANKS.map((item) => <option key={item} value={item}>{item}</option>)}
+                {(rank && !ranks.includes(rank) ? [rank, ...ranks] : ranks).map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
             </label>
             <fieldset className="flex flex-col gap-2 border-0 p-0">

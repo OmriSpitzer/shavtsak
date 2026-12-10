@@ -26,7 +26,8 @@ export type SchedulerUser = {
   rank: string | null
   qualifications: string[]
   statusTimestamp: Date | string | null
-  status: 'home' | 'miluim'
+  status: PresenceStatus
+  statusHours: number
   statusTomorrow: PresenceStatus
   statusTomorrowHours: number
   statusDayAfterTomorrow: PresenceStatus
@@ -91,6 +92,7 @@ export type StoredUser = {
   rank: string | null
   qualifications?: string[]
   status?: string
+  status_hours?: number
   status_timestamp?: Date | string | null
   status_tomorrow?: string
   status_tomorrow_hours?: number

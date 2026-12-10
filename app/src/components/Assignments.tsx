@@ -3,10 +3,10 @@ import { faCalendarPlus, faCalendarXmark, faCheck, faChevronLeft, faChevronRight
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 import { listJobs } from '../../services/jobService.tsx'
-import { changeAssignment, createAssignment, deleteAssignment, deleteSchedule, getSchedule, runSchedule } from '../../services/scheduleService.tsx'
+import { changeAssignment, createAssignment, deleteAssignment, deleteSchedule, getSchedule, listBlockedAssignments, runSchedule } from '../../services/scheduleService.tsx'
 import { listUsers } from '../../services/userService.tsx'
 import { exportAssignmentsExcel } from '@shared/excelFuncs.ts'
-import { scheduledDays, WEEKDAY_LABELS, type MissionRecord, type ScheduleSlot, type UserData } from '@shared/systemTypes.tsx'
+import { scheduledDays, WEEKDAY_LABELS, type DirectoryUser, type MissionRecord, type ScheduleSlot } from '@shared/systemTypes.tsx'
 import { useBarActions, type BarAction } from './ActionBar.tsx'
 import { PopupComponent } from './PopupComponent.tsx'
 
@@ -186,20 +186,142 @@ function choiceClass(selected: boolean): string {
   return `shrink-0 rounded-2xl border px-3 py-2 text-start text-sm ${selected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 text-emerald-950'}`
 }
 
-function ChoiceList({ label, children }: { label: string, children: ReactNode }) {
+function memberClass(selected: boolean, blocked: boolean, grey: boolean): string {
+  if (blocked) return 'shrink-0 cursor-not-allowed rounded-2xl border border-red-300 bg-red-200 px-3 py-2 text-start text-sm text-red-950'
+  if (grey) return 'shrink-0 cursor-not-allowed rounded-2xl border border-stone-200 bg-stone-200 px-3 py-2 text-start text-sm text-stone-500'
+  return `shrink-0 rounded-2xl border px-3 py-2 text-start text-sm ${selected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 text-emerald-950'}`
+}
+
+function assignedNames(assigned: ScheduleSlot[]): string[] {
+  return assigned.map((slot) => slot.memberId || slot.memberName || '').filter((name) => name.length > 0)
+}
+
+function localMidnight(day: string): number | null {
+  const [year, month, date] = day.split('-').map(Number)
+  if (!year || !month || !date) return null
+  return new Date(year, month - 1, date).getTime()
+}
+
+function presenceSpans(person: DirectoryUser): { start: number, end: number }[] {
+  if (!person.statusTimestamp) return []
+  const stamp = new Date(person.statusTimestamp)
+  if (Number.isNaN(stamp.getTime())) return []
+  const first = dateKey(stamp)
+  const days = [
+    { day: first, status: person.status, hour: person.statusHours },
+    { day: shiftDate(first, 1), status: person.statusTomorrow, hour: person.statusTomorrowHours },
+    { day: shiftDate(first, 2), status: person.statusDayAfter, hour: person.statusDayAfterHours },
+  ]
+  const spans: { start: number, end: number }[] = []
+  for (const item of days) {
+    const start = localMidnight(item.day)
+    const end = localMidnight(shiftDate(item.day, 1))
+    if (start === null || end === null) continue
+    if (item.status === 'home') continue
+    if (item.status === 'miluim') {
+      spans.push({ start, end })
+      continue
+    }
+    if (!Number.isInteger(item.hour) || item.hour < 0 || item.hour > 23) continue
+    const [year, month, date] = item.day.split('-').map(Number)
+    const cut = new Date(year, month - 1, date, item.hour, 0, 0, 0).getTime()
+    if (item.status === 'go' && cut < end) spans.push({ start: cut, end })
+    if (item.status === 'return' && cut > start) spans.push({ start, end: cut })
+  }
+  return spans
+}
+
+function missionSpan(mission: MissionRecord, day: string): { start: number, end: number } | null {
+  const startDay = localMidnight(day)
+  if (startDay === null) return null
+  const start = startDay + clockMinutes(mission.startHour) * 60_000
+  let end = startDay + clockMinutes(mission.endHour) * 60_000
+  if (end <= start) end += DAY_MINUTES * 60_000
+  return { start, end }
+}
+
+function coversSpan(spans: { start: number, end: number }[], range: { start: number, end: number }): boolean {
+  let cursor = range.start
+  const intervals = [...spans].sort((left, right) => left.start - right.start)
+  for (const interval of intervals) {
+    if (interval.end <= cursor) continue
+    if (interval.start > cursor) return false
+    cursor = interval.end
+    if (cursor >= range.end) return true
+  }
+  return cursor >= range.end
+}
+
+function blockedByPresence(person: DirectoryUser, mission: MissionRecord | undefined, day: string): boolean {
+  if (!mission) return false
+  const range = missionSpan(mission, day)
+  if (!range) return true
+  return !coversSpan(presenceSpans(person), range)
+}
+
+function ChoiceList({ label, children, tall = false }: { label: string, children: ReactNode, tall?: boolean }) {
   return (
     <div className="flex min-h-0 flex-col gap-2">
       <p className="m-0 text-sm font-medium text-emerald-900">{label}</p>
-      <div className="flex max-h-[min(11rem,22dvh)] flex-col gap-1 overflow-y-auto overscroll-contain">
+      <div className={`flex ${tall ? 'max-h-[min(18rem,36dvh)]' : 'max-h-[min(11rem,22dvh)]'} flex-col gap-1 overflow-y-auto overscroll-contain`}>
         {children}
       </div>
     </div>
   )
 }
 
+function MemberChoices({
+  people,
+  blockedNames,
+  picked,
+  limit,
+  needed,
+  onToggle,
+}: {
+  people: DirectoryUser[]
+  blockedNames: string[]
+  picked: string[]
+  limit: number
+  needed: number | null
+  onToggle: (name: string) => void
+}) {
+  const full = needed !== null && picked.length >= limit
+  return (
+    <div className="flex min-h-0 flex-col gap-2">
+      {needed !== null && <p className="m-0 text-sm font-medium text-emerald-900">נדרשים {needed} · נבחרו {picked.length}</p>}
+      <ChoiceList label="משתמש" tall>
+        {people.length === 0 ? (
+          <p className="m-0 text-sm text-emerald-800">אין משתמשים</p>
+        ) : people.map((person) => {
+          const selected = picked.includes(person.name)
+          const blocked = blockedNames.includes(person.name) && !selected
+          const grey = !blocked && !selected && full
+          return (
+            <button
+              key={person.name}
+              type="button"
+              aria-pressed={selected}
+              aria-disabled={blocked || grey}
+              disabled={blocked}
+              onClick={() => {
+                if (blocked || grey) return
+                onToggle(person.name)
+              }}
+              className={memberClass(selected, blocked, grey)}
+            >
+              {person.name}
+            </button>
+          )
+        })}
+      </ChoiceList>
+    </div>
+  )
+}
+
 export function Assignments() {
   const [slots, setSlots] = useState<ScheduleSlot[] | null>(null)
-  const [people, setPeople] = useState<UserData[]>([])
+  const [people, setPeople] = useState<DirectoryUser[]>([])
+  const [blockedNames, setBlockedNames] = useState<string[]>([])
   const [jobs, setJobs] = useState<MissionRecord[]>([])
   const [now, setNow] = useState(() => new Date())
   const [windowOffset, setWindowOffset] = useState(0)
@@ -208,7 +330,7 @@ export function Assignments() {
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null)
   const [editor, setEditor] = useState<'insert' | 'change' | 'delete' | null>(null)
   const [pickedJob, setPickedJob] = useState('')
-  const [pickedUser, setPickedUser] = useState('')
+  const [pickedUsers, setPickedUsers] = useState<string[]>([])
   const [exportPhase, setExportPhase] = useState<ExportPhase>('idle')
   const [deleteStep, setDeleteStep] = useState<0 | 1>(0)
   const [pending, setPending] = useState(false)
@@ -261,6 +383,52 @@ export function Assignments() {
     ?? (missionAssignments.length === 1 ? missionAssignments[0] : null)
   const dayMissions = missionsOnDay(selectedDay, jobs)
   const roster = [...people].sort((left, right) => left.name.localeCompare(right.name, 'he'))
+  const pickedMission = dayMissions.find((item) => item.id === pickedJob) ?? null
+  const insertAssigned = pickedMission ? assignedNames(missionSlots(pickedMission, selectedDay, slots ?? [])).length : 0
+  const insertLimit = pickedMission ? Math.max(0, pickedMission.requiredMembers - insertAssigned) : 0
+  const changeLimit = selectedMission ? Math.max(0, selectedMission.mission.requiredMembers) : 0
+  const togglePicked = (name: string, limit: number) => {
+    setPickedUsers((current) => {
+      if (current.includes(name)) return current.filter((item) => item !== name)
+      if (current.length >= limit) return current
+      return [...current, name]
+    })
+  }
+  useEffect(() => {
+    let active = true
+    const load = async () => {
+      if (editor === 'insert') {
+        const mission = missionsOnDay(selectedDay, jobs).find((item) => item.id === pickedJob)
+        if (!mission) {
+          setBlockedNames([])
+          return
+        }
+        try {
+          const result = await listBlockedAssignments({ jobId: mission.id, day: missionStartDay(mission, selectedDay) })
+          if (active) setBlockedNames(result.blocked)
+        } catch {
+          if (active) setBlockedNames(people.filter((person) => blockedByPresence(person, mission, missionStartDay(mission, selectedDay))).map((person) => person.name))
+        }
+        return
+      }
+      if (editor === 'change' && selectedMission) {
+        const mission = selectedMission.mission
+        const day = missionStartDay(mission, selectedMission.day)
+        try {
+          const result = await listBlockedAssignments({ jobId: mission.id, day, roster: true })
+          if (active) setBlockedNames(result.blocked)
+        } catch {
+          if (active) setBlockedNames(people.filter((person) => blockedByPresence(person, mission, day)).map((person) => person.name))
+        }
+        return
+      }
+      setBlockedNames([])
+    }
+    void load()
+    return () => {
+      active = false
+    }
+  }, [editor, pickedJob, selectedDay, jobs, people, slots, selectedMission?.mission.id, selectedMission?.day])
   const openDay = (key: string) => {
     setSelectedDay(key)
     setExpandedKey(null)
@@ -300,13 +468,23 @@ export function Assignments() {
 
   const saveInsert = async () => {
     const mission = dayMissions.find((item) => item.id === pickedJob)
-    if (pending || !mission || !pickedUser) return
+    if (pending || !mission || pickedUsers.length !== mission.requiredMembers) return
     setPending(true)
     setNotice(null)
     try {
-      applySchedule(await createAssignment(mission.id, missionStartDay(mission, selectedDay), pickedUser))
+      const day = missionStartDay(mission, selectedDay)
+      let schedule = await getSchedule()
+      for (const memberId of pickedUsers) {
+        schedule = await createAssignment(mission.id, day, memberId)
+      }
+      applySchedule(schedule)
       setNotice({ text: 'השיבוץ נוסף', tone: 'ok' })
     } catch (error) {
+      try {
+        setSlots((await getSchedule())?.slots ?? [])
+      } catch {
+        // The last schedule stays on screen when the reload fails.
+      }
       setNotice({ text: error instanceof Error ? error.message : 'הוספת השיבוץ נכשלה', tone: 'error' })
     } finally {
       setPending(false)
@@ -314,13 +492,40 @@ export function Assignments() {
   }
 
   const saveChange = async () => {
-    if (pending || !chosen?.id || !pickedUser) return
+    if (pending || !selectedMission) return
     setPending(true)
     setNotice(null)
     try {
-      applySchedule(await changeAssignment(chosen.id, pickedUser))
+      const mission = selectedMission.mission
+      const day = missionStartDay(mission, selectedMission.day)
+      const assigned = missionSlots(mission, selectedMission.day, slots ?? []).filter((slot) => slot.id && (slot.memberId || slot.memberName))
+      const selected = new Set(pickedUsers)
+      const staying = new Set(assigned.filter((slot) => selected.has(slot.memberId || slot.memberName || '')).map((slot) => slot.memberId || slot.memberName || ''))
+      const leaving = assigned.filter((slot) => !selected.has(slot.memberId || slot.memberName || ''))
+      const arriving = pickedUsers.filter((name) => !staying.has(name))
+      const replacements = Math.min(leaving.length, arriving.length)
+      let schedule = await getSchedule()
+      for (let index = 0; index < replacements; index += 1) {
+        const slot = leaving[index]
+        const memberId = arriving[index]
+        if (!slot?.id || !memberId) continue
+        schedule = await changeAssignment(slot.id, memberId)
+      }
+      for (const slot of leaving.slice(replacements)) {
+        if (!slot.id) continue
+        schedule = await deleteAssignment(slot.id)
+      }
+      for (const memberId of arriving.slice(replacements)) {
+        schedule = await createAssignment(mission.id, day, memberId)
+      }
+      applySchedule(schedule)
       setNotice({ text: 'השיבוץ עודכן', tone: 'ok' })
     } catch (error) {
+      try {
+        setSlots((await getSchedule())?.slots ?? [])
+      } catch {
+        // The last schedule stays on screen when the reload fails.
+      }
       setNotice({ text: error instanceof Error ? error.message : 'שינוי השיבוץ נכשל', tone: 'error' })
     } finally {
       setPending(false)
@@ -424,7 +629,7 @@ export function Assignments() {
       onClick: () => {
         setDeleteStep(0)
         setPickedJob(selectedMission?.mission.id ?? '')
-        setPickedUser('')
+        setPickedUsers([])
         setNotice(null)
         setEditor('insert')
       },
@@ -439,7 +644,7 @@ export function Assignments() {
       onClick: () => {
         if (!selectedMission) return
         setDeleteStep(0)
-        setPickedUser(chosen?.memberId ?? chosen?.memberName ?? '')
+        setPickedUsers(assignedNames(missionSlots(selectedMission.mission, selectedMission.day, slots ?? [])))
         setNotice(null)
         setEditor('change')
       },
@@ -697,7 +902,10 @@ export function Assignments() {
                   key={job.id}
                   type="button"
                   aria-pressed={pickedJob === job.id}
-                  onClick={() => setPickedJob(job.id)}
+                  onClick={() => {
+                    setPickedJob(job.id)
+                    setPickedUsers([])
+                  }}
                   className={choiceClass(pickedJob === job.id)}
                 >
                   {job.name}
@@ -705,23 +913,16 @@ export function Assignments() {
                 </button>
               ))}
             </ChoiceList>
-            <ChoiceList label="משתמש">
-              {roster.length === 0 ? (
-                <p className="m-0 text-sm text-emerald-800">אין משתמשים</p>
-              ) : roster.map((person) => (
-                <button
-                  key={person.name}
-                  type="button"
-                  aria-pressed={pickedUser === person.name}
-                  onClick={() => setPickedUser(person.name)}
-                  className={choiceClass(pickedUser === person.name)}
-                >
-                  {person.name}
-                </button>
-              ))}
-            </ChoiceList>
+            <MemberChoices
+              people={roster}
+              blockedNames={blockedNames}
+              picked={pickedUsers}
+              limit={insertLimit}
+              needed={pickedMission?.requiredMembers ?? null}
+              onToggle={(name) => togglePicked(name, insertLimit)}
+            />
             {notice && <p className={`m-0 text-sm font-medium ${notice.tone === 'error' ? 'text-red-700' : 'text-emerald-800'}`}>{notice.text}</p>}
-            <button type="button" disabled={pending || !pickedJob || !pickedUser} onClick={() => { void saveInsert() }} className="rounded-2xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
+            <button type="button" disabled={pending || !pickedMission || pickedUsers.length !== pickedMission.requiredMembers} onClick={() => { void saveInsert() }} className="rounded-2xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
               {pending ? 'מוסיף...' : 'הוספה'}
             </button>
           </div>
@@ -733,43 +934,17 @@ export function Assignments() {
           <div dir="rtl" className="flex flex-col gap-4">
             <h2 className="m-0 text-base font-semibold text-emerald-950">שינוי</h2>
             <p className="m-0 text-sm text-emerald-800">{hebrewDate(selectedMission.day)}</p>
-            <ChoiceList label="משימה">
-              {missionAssignments.length === 0 ? (
-                <p className="m-0 text-sm text-emerald-800">אין משובצים</p>
-              ) : missionAssignments.map((slot) => (
-                <button
-                  key={slotKey(slot)}
-                  type="button"
-                  aria-pressed={chosen ? slotKey(chosen) === slotKey(slot) : false}
-                  onClick={() => {
-                    setSelectedSlot(slotKey(slot))
-                    setPickedUser(slot.memberId ?? '')
-                  }}
-                  className={choiceClass(Boolean(chosen && slotKey(chosen) === slotKey(slot)))}
-                >
-                  {selectedMission.mission.name}
-                  <span className="mt-1 block text-xs">{slot.memberName || 'ללא משתמש'}</span>
-                  <span className="mt-1 block text-xs" dir="ltr">{slot.startHour}–{slot.endHour}</span>
-                </button>
-              ))}
-            </ChoiceList>
-            <ChoiceList label="משתמש">
-              {roster.length === 0 ? (
-                <p className="m-0 text-sm text-emerald-800">אין משתמשים</p>
-              ) : roster.map((person) => (
-                <button
-                  key={person.name}
-                  type="button"
-                  aria-pressed={pickedUser === person.name}
-                  onClick={() => setPickedUser(person.name)}
-                  className={choiceClass(pickedUser === person.name)}
-                >
-                  {person.name}
-                </button>
-              ))}
-            </ChoiceList>
+            <p className="m-0 text-sm font-medium text-emerald-900">{selectedMission.mission.name}</p>
+            <MemberChoices
+              people={roster}
+              blockedNames={blockedNames}
+              picked={pickedUsers}
+              limit={changeLimit}
+              needed={selectedMission.mission.requiredMembers}
+              onToggle={(name) => togglePicked(name, changeLimit)}
+            />
             {notice && <p className={`m-0 text-sm font-medium ${notice.tone === 'error' ? 'text-red-700' : 'text-emerald-800'}`}>{notice.text}</p>}
-            <button type="button" disabled={pending || !pickedUser || !chosen?.id} onClick={() => { void saveChange() }} className="rounded-2xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
+            <button type="button" disabled={pending} onClick={() => { void saveChange() }} className="rounded-2xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
               {pending ? 'שומר...' : 'שמירה'}
             </button>
           </div>

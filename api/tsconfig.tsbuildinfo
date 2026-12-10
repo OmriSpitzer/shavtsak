@@ -1,1 +1,33 @@
-{"root":["./server.js","./config.js","./globals.ts","./routes/missionroutes.tsx","./routes/qualificationroutes.tsx","./routes/scheduleroutes.tsx","./routes/userroutes.tsx","./db/assignments.ts","./db/connect.ts","./db/globals.ts","./db/index.ts","./db/jobs.ts","./db/militaryranks.ts","./db/missions.ts","./db/qualifications.ts","./db/users.ts","./db/scripts/check_imports.js","./db/scripts/empty_db.js","./db/scripts/init_db.js","./db/scripts/run_seed.js","./scheduler/assigmentmanager.ts","./scheduler/constants.tsx","./scheduler/eligibility.ts","./scheduler/fairness.ts","./scheduler/member.ts","./scheduler/opening.ts","./scheduler/scheduler.ts","./scheduler/types.ts"],"version":"6.0.3"}
+{
+    "root":[
+        "./server.js",
+        "./config.js",
+        "./globals.ts",
+        "./routes/missionroutes.tsx",
+        "./routes/qualificationroutes.tsx",
+        "./routes/scheduleroutes.tsx",
+        "./routes/userroutes.tsx",
+        "./db/assignments.ts",
+        "./db/connect.ts",
+        "./db/globals.ts",
+        "./db/index.ts",
+        "./db/jobs.ts",
+        "./db/militaryranks.ts",
+        "./db/missions.ts",
+        "./db/qualifications.ts",
+        "./db/users.ts",
+        "./db/scripts/check_imports.js",
+        "./db/scripts/empty_db.js",
+        "./db/scripts/init_db.js",
+        "./db/scripts/run_seed.js",
+        "./scheduler/assigmentmanager.ts",
+        "./scheduler/constants.tsx",
+        "./scheduler/eligibility.ts",
+        "./scheduler/fairness.ts",
+        "./scheduler/member.ts",
+        "./scheduler/opening.ts",
+        "./scheduler/scheduler.ts",
+        "./scheduler/types.ts"
+    ],
+    "version":"6.0.3"
+}

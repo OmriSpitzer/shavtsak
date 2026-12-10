@@ -5,9 +5,9 @@ export type Rank = (typeof RANKS)[number]
 // Home or miluim for one day in the period
 export type DayStatus = 'home' | 'miluim'
 
-// Attendance for today. Tomorrow and the day after can also be leaving or returning.
-export type TodayStatus = 'home' | 'miluim'
-export type LaterStatus = TodayStatus | 'go' | 'return'
+// Attendance for today, tomorrow, and the day after. Leaving and returning are allowed on each of those days.
+export type TodayStatus = 'home' | 'miluim' | 'go' | 'return'
+export type LaterStatus = TodayStatus
 
 // Error Data
 export type ErrorData = {
@@ -35,10 +35,12 @@ export type DirectoryUser = UserData & {
     qualifications: string[]
     days: Record<string, DayStatus>
     status: TodayStatus
+    statusHours: number
     statusTomorrow: LaterStatus
     statusTomorrowHours: number
     statusDayAfter: LaterStatus
     statusDayAfterHours: number
+    statusTimestamp: string | null
 }
 
 // People on ניהול משתמשים, plus whether status timestamps are current on the server.

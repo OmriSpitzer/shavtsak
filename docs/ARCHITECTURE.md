@@ -1,6 +1,6 @@
 # Architecture
 
-Shavtsak (שבצ״ק) is a Hebrew, right-to-left scheduler for one unit. It runs in a browser on any screen size. One kind of user operates it, so the app has no login and no logout. The people who are scheduled are the people created in ניהול משתמשים. A schedule run fills the next day from today's schedule, then writes טבלת צדק (the fairness table). That table has one row for every person in ניהול משתמשים. Fairness comes first: job counts stay as close to the mean as possible. A weight breaks ties.
+Shavtsak (שבצ״ק) is a Hebrew, right-to-left scheduler for one unit. It runs in a browser on any screen size. One kind of user operates it, so the app has no login and no logout. The people who are scheduled are the people created in ניהול משתמשים. A schedule run fills the next day from today's schedule, then writes טבלת צדק (the fairness table). That table has one row for every person in ניהול משתמשים. Fairness comes first: job counts stay as close to the mean as possible. When those gaps match, the rest gap closest to eight hours wins. A weight breaks the remaining ties.
 
 This document is the target shape. The running app still follows the previous model until that code changes.
 
@@ -122,10 +122,11 @@ A run schedules the next day from today's schedule.
 2. Expand each job that falls on the next day into slots, with the required number of members.
 3. Keep only people who pass eligibility for that day.
 4. Give the slot to the eligible person furthest below the current mean job count.
-5. When two people are equally far from the mean, the higher assignment weight wins. That weight is stored on the assignment and defaults to 1.
-6. When the assignment weight is also equal, Hebrew name order decides, so the same inputs produce the same schedule.
-7. Update the counts and repeat. A slot nobody can fill stays empty.
-8. Store the next day's assignments and refresh טבלת צדק for every person in ניהול משתמשים.
+5. When two people are equally far from the mean, the person whose gap to the neighboring missions is closest to eight hours wins.
+6. When that rest gap is also equal, the higher assignment weight wins. That weight is stored on the assignment and defaults to 1.
+7. When the assignment weight is also equal, Hebrew name order decides, so the same inputs produce the same schedule.
+8. Update the counts and repeat. A later pass fills a seat that is still empty when a person can take it, including by moving a generated assignment when both seats can end filled. A slot nobody can fill stays empty.
+9. Store the next day's assignments and refresh טבלת צדק for every person in ניהול משתמשים.
 
 The assignment weight does not pull a person ahead of someone further below the mean.
 
@@ -148,7 +149,7 @@ Indexes: unique military-rank Hebrew name, unique military-rank English name, un
 
 ניהול שיבוצים is a gantt that opens on today and tomorrow. Arrows move the window one day back or forward. Time runs left to right. A mission is a bar stretched across its hours, on a grey lane, with a small gap so neighboring missions stay separate. Overlapping missions stack downward. A mission with an assignee is light green. A mission with none is light red. The clicked mission uses a darker shade of that same color. A shift whose end hour is at or before its start hour continues into the next day. Grey lines mark the hours and sit under the bars. A red line marks the current time, and a black line marks midnight. A panel on the right lists the selected day's missions in those same colors, today until another day or mission is chosen. Choosing a mission opens a compact detail row under the name: hours, required members, rank, qualifications, weekdays, break, and assignees.
 
-An assignment is done when a person has it and the current time is at or after its end. The operator can add one assignment from a job. שינוי and מחיקה are available once a mission is selected. יצירת שיבוץ runs on the first click. Changing an assignee leaves the job, day, and hours in place. Empty seats are shown in blue.
+An assignment is done when a person has it and the current time is at or after its end. The operator can add assignments from a job, up to the number of people that job needs. שינוי and מחיקה are available once a mission is selected. יצירת שיבוץ runs on the first click. הוספה and שינוי list the people for the job, with the needed count and the selected count at the top. A person who cannot be selected is red and disabled. A click selects a person who can be selected, and a click on a selected person unselects them. Selection stops at the needed count, and the remaining people who could be selected turn grey. הוספה stays inactive until the selected count equals the needed count. Changing assignees leaves the job, day, and hours in place. Empty seats are shown in blue.
 
 ## API
 

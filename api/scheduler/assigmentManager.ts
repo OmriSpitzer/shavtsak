@@ -84,6 +84,46 @@ export class AssignmentManager {
     });
   }
 
+  // Names that add or change would reject for this seat
+  static async blockedNames(input: { jobId: string, day: string, assignmentId: string | null, roster?: boolean }): Promise<string[]> {
+    const context = await AssignmentManager.loadContext();
+    let jobId = input.jobId;
+    let day = input.day;
+    const assignmentId = input.assignmentId;
+    const roster = Boolean(input.roster) && !assignmentId;
+    if (assignmentId) {
+      const current = context.assignments.find((item) => String(item._id) === assignmentId);
+      if (!current) throw new AssignmentEditError(404, 'assignment_missing', 'השיבוץ לא נמצא');
+      jobId = current.jobId;
+      day = AssignmentManager.assignmentDay(current);
+    }
+    const job = context.jobs.find((item) => String(item._id) === jobId);
+    if (!job) throw new AssignmentEditError(404, 'mission_missing', 'המשימה לא נמצאה');
+    if (!day || !scheduledDays(job).includes(day)) throw new AssignmentEditError(400, 'mission_day', 'המשימה לא רצה ביום זה');
+    const taken = roster ? [] : AssignmentManager.seated(context, jobId, day, assignmentId);
+    const full = !roster && !assignmentId && taken.length >= AssignmentManager.seats(job);
+    const blocked: string[] = [];
+    for (const user of context.users) {
+      if (full || taken.some((item) => item.memberId === user.name)) {
+        blocked.push(user.name);
+        continue;
+      }
+      const member = AssignmentManager.toMember(user, context.rankIds);
+      if (!member) {
+        blocked.push(user.name);
+        continue;
+      }
+      AssignmentManager.creditOthers(member, context, assignmentId, roster ? { jobId, day } : undefined);
+      const opening = AssignmentManager.openingFor(job, day, 0);
+      try {
+        AssignmentManager.assertEligible(member, opening, context);
+      } catch {
+        blocked.push(user.name);
+      }
+    }
+    return blocked;
+  }
+
   // Remove an assignment
   static async remove(id: string): Promise<void> {
     const removed = await Assignments.findByIdAndDelete(id);
@@ -117,7 +157,8 @@ export class AssignmentManager {
       rank: user.rank,
       qualifications: user.qualifications ?? [],
       statusTimestamp: user.status_timestamp ?? null,
-      status: user.status === 'miluim' ? 'miluim' : 'home',
+      status: user.status ?? 'home',
+      statusHours: user.status_hours ?? 0,
       statusTomorrow: user.status_tomorrow ?? 'home',
       statusTomorrowHours: user.status_tomorrow_hours ?? 0,
       statusDayAfterTomorrow: user.status_day_after_tomorrow ?? 'home',
@@ -143,9 +184,10 @@ export class AssignmentManager {
   }
 
   // Credit other assignments
-  private static creditOthers(member: Member, context: EditContext, skipId: string | null): void {
+  private static creditOthers(member: Member, context: EditContext, skipId: string | null, skipMission?: { jobId: string, day: string }): void {
     for (const assignment of context.assignments) {
       if (assignment.memberId !== member.name || String(assignment._id) === skipId) continue;
+      if (skipMission && assignment.jobId === skipMission.jobId && AssignmentManager.assignmentDay(assignment) === skipMission.day) continue;
       const job = context.jobs.find((item) => String(item._id) === assignment.jobId);
       if (!job) continue;
       const day = AssignmentManager.assignmentDay(assignment);

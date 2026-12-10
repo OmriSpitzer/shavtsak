@@ -4,7 +4,7 @@
 
 A run fills open seats on the three days named by each member’s status. It does not fill the rest of a mission’s month. A member takes a seat only when they are in miluim for the whole span, their rank and qualifications fit that mission, and overlap and rest hold. Finished assignments stay and already count on טבלת צדק.
 
-טבלת צדק is the goal. Each column is one job. Among members who are in miluim and can do that job, the counts stay as close to that column’s mean as possible. The seat goes to the eligible member furthest below that mean. A higher weight, then Hebrew name, then id, breaks a tie. The count and the occupied span update before the next seat. A seat nobody can take stays empty.
+טבלת צדק is the goal. Each column is one job. Among members who are in miluim and can do that job, the counts stay as close to that column’s mean as possible. The seat goes to the eligible member furthest below that mean. When those gaps match, the member whose gap to the neighboring missions is closest to `HOURS_AFTER_ASSIGNMENT` is chosen. A higher weight, then Hebrew name, breaks a tie. The count and the occupied span update before the next seat. A later pass fills a seat that the first pass left empty, including by moving a generated assignment when that seat can be filled again. A seat nobody can take stays empty.
 
 The run uses the constants in `constants.tsx`: `DEFAULT_ASSIGNMENT_WEIGHT`, `HEBREW_COLLATION`, `MINUTES_IN_A_DAY`, and `HOURS_AFTER_ASSIGNMENT`.
 
@@ -48,7 +48,7 @@ Otherwise \(H_m = \{ \delta_0, \delta_1, \delta_2 \}\), where \(\delta_0\) is th
 
 | Day | Stored status | Stored hour |
 | --- | --- | --- |
-| \(\delta_0\) | `status`: home or miluim | none |
+| \(\delta_0\) | `status`: home, miluim, go, or return | `status_hours`, used only for go and return |
 | \(\delta_1\) | `status_tomorrow`: home, miluim, go, or return | `status_tomorrow_hours`, used only for go and return |
 | \(\delta_2\) | `status_day_after_tomorrow`: home, miluim, go, or return | `status_day_after_tomorrow_hours`, used only for go and return |
 
@@ -68,6 +68,8 @@ The run’s days are \(H = \bigcup_m H_m\). A seat is opened only when its day i
 An hour of \(0\) on go is the whole day. An hour of \(0\) on return is empty. Home and miluim ignore the stored hour.
 
 \(m\) is in miluim for the run when \(\pi_m\) is non-empty. A member who is home on all three days is not scheduled and is outside every \(M_\kappa\).
+
+A shift that starts inside \(\pi_m\) may continue past the midnight that ends \(H_m\). The hours after that midnight stay inside presence for that shift.
 
 ## Sets
 
@@ -117,7 +119,7 @@ The whole span must lie inside presence:
 \rho(o) \subseteq \pi_m.
 \]
 
-A shift that crosses midnight is inside presence only when both days cover their part of the span. A shift that runs past the last midnight of \(H_m\) is outside the given statuses.
+A shift that crosses midnight is inside presence only when both days cover their part of the span. A shift that starts inside presence may continue past the last midnight of \(H_m\).
 
 ## Eligibility
 
@@ -153,15 +155,17 @@ m_{gap}(\kappa) = m_{count}(\kappa) - \mu_\kappa
 
 \(\mu_\kappa\) uses every member who is in miluim and can do \(\kappa\), including members who cannot take the current seat. Members at home, and members who cannot do \(\kappa\), stay on טבלת צדק and stay out of \(\mu_\kappa\).
 
-The run fills a seat whenever \(E\) is non-empty. Fairness chooses who receives it. Across the horizon, the assignments keep each \(m_{count}(\kappa)\) as close to \(\mu_\kappa\) as those constraints allow: each new seat of \(\kappa\) goes to the eligible member furthest below \(\mu_\kappa\).
+The run fills a seat whenever \(E\) is non-empty. Fairness chooses who receives it: the member furthest below \(\mu_\kappa\). When those gaps match, the member whose rest gap to the neighboring missions is closest to \(R\) is chosen.
 
 For eligible set \(E\),
 
 \[
-m^\star = \operatorname{lexmin}_{m \in E}\big( m_{gap}(\kappa),\; -m_{weight},\; m_{name},\; m_{id} \big).
+m^\star = \operatorname{lexmin}_{m \in E}\big( m_{gap}(\kappa),\; d(m, o),\; -m_{weight},\; m_{name} \big).
 \]
 
-\(m_{name}\) uses `HEBREW_COLLATION`. \(m_{id}\) uses ordinary string order. On one choice \(\mu_\kappa\) is fixed, so
+\(d(m, o)\) is the distance from each neighboring gap to \(R\). A member with no neighboring mission has distance \(0\).
+
+\(m_{name}\) uses `HEBREW_COLLATION`. On one choice \(\mu_\kappa\) is fixed, so
 
 \[
 m_{gap}(\kappa) < m'_{gap}(\kappa) \iff m_{count}(\kappa) < m'_{count}(\kappa).
@@ -175,7 +179,7 @@ m^\star_{count}(\kappa) \leftarrow m^\star_{count}(\kappa) + 1,
 m^\star_{spans} \leftarrow m^\star_{spans} \cup \{\rho(o)\}.
 \]
 
-The next seat sees the new \(\mu_\kappa\). \(m_{weight}\) breaks a tie and does not pull a member ahead of someone further below the mean.
+The next seat sees the new \(\mu_\kappa\). \(m_{weight}\) breaks a tie among members of the same gap and rest distance and does not pull a member ahead of someone further below the mean. After that pass, an empty seat is filled when a member can take it. If none can, a generated assignment is released, the empty seat is filled, and the released seat is filled again when someone can take it. The move stays only when both seats end filled.
 
 ## Algorithm
 
@@ -198,10 +202,13 @@ S(users, missions, ranks, A):
         E ← { m in M_κ | ε(m, o) }
         if E = ∅: leave o empty
         else:
-            m ← lexmin over E of (m_gap(κ), −m_weight, m_name, m_id)
+            m ← lexmin over E of (m_gap(κ), d(m, o), −m_weight, m_name)
             m_count(κ) ← m_count(κ) + 1
             m_spans ← m_spans ∪ {ρ(o)}
             X ← X ∪ {(m, o)}
+    for each empty o:
+        fill o when a member can take it
+        otherwise move a generated assignment when o can be filled and the released seat can be filled again
     return X
 ```
 

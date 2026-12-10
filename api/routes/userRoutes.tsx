@@ -4,7 +4,7 @@ import { Jobs } from '../db/jobs.ts';
 import { MilitaryRanks } from '../db/militaryRanks.ts';
 import { Users, type UserDocuments } from '../db/users.ts';
 import { sendError } from '../globals.ts';
-import { type DayStatus, type DirectoryUser, type LaterStatus, type TodayStatus, type UserDirectory } from '../../shared/systemTypes.tsx';
+import { type DayStatus, type DirectoryUser, type LaterStatus, type UserDirectory } from '../../shared/systemTypes.tsx';
 
 const router = Router();
 
@@ -31,10 +31,12 @@ const toDirectory = async (user: UserDocuments): Promise<DirectoryUser> => {
     qualifications: user.qualifications ?? [],
     days: daysRecord(user.days),
     status: user.status ?? 'home',
+    statusHours: user.status_hours ?? 0,
     statusTomorrow: user.status_tomorrow ?? 'home',
     statusTomorrowHours: user.status_tomorrow_hours ?? 0,
     statusDayAfter: user.status_day_after_tomorrow ?? 'home',
     statusDayAfterHours: user.status_day_after_tomorrow_hours ?? 0,
+    statusTimestamp: user.status_timestamp ? new Date(user.status_timestamp).toISOString() : null,
   };
 };
 
@@ -201,11 +203,6 @@ function daysRecord(days: UserDocuments['days']): Record<string, DayStatus> {
 
 
 
-const TODAY_STATUS: Record<string, TodayStatus> = {
-  'בסיס': 'miluim',
-  'בית': 'home',
-}
-
 const LATER_STATUS: Record<string, LaterStatus> = {
   'בסיס': 'miluim',
   'בית': 'home',
@@ -249,14 +246,52 @@ function readHour(value: unknown, who: string, required: boolean): number {
 
 type StatusUpdate = {
   name: string
-  status: 'home' | 'miluim'
+  status: LaterStatus
+  status_hours: number
   status_tomorrow: LaterStatus
   status_tomorrow_hours: number
   status_day_after_tomorrow: LaterStatus
   status_day_after_tomorrow_hours: number
 }
 
-function readStatusRows(rows: unknown, people: readonly { name: string }[]): StatusUpdate[] {
+type PreviousStatus = {
+  name: string
+  status?: string
+  status_hours?: number
+  status_timestamp?: Date | null
+  status_tomorrow?: string
+  status_tomorrow_hours?: number
+  status_day_after_tomorrow?: string
+  status_day_after_tomorrow_hours?: number
+}
+
+function calendarOffset(from: Date, to: Date): number {
+  const start = new Date(from.getFullYear(), from.getMonth(), from.getDate()).getTime();
+  const end = new Date(to.getFullYear(), to.getMonth(), to.getDate()).getTime();
+  return Math.round((end - start) / 86400000);
+}
+
+function plannedHour(status: string | undefined, hour: number | undefined): number | null {
+  if (status !== 'go' && status !== 'return') return null;
+  if (typeof hour !== 'number' || !Number.isInteger(hour) || hour < 0 || hour > 23) return null;
+  return hour;
+}
+
+// Today's column has no hour. The last report stored the leave or return hour for this calendar day.
+function hourFromLastReport(person: PreviousStatus, today: Date, status: LaterStatus): number {
+  if (status !== 'go' && status !== 'return') return 0;
+  const stamp = person.status_timestamp;
+  if (!stamp) return 0;
+  const from = stamp instanceof Date ? stamp : new Date(stamp);
+  if (Number.isNaN(from.getTime())) return 0;
+  const offset = calendarOffset(from, today);
+  if (offset === 0) return plannedHour(person.status, person.status_hours) ?? 0;
+  if (offset === 1) return plannedHour(person.status_tomorrow, person.status_tomorrow_hours) ?? 0;
+  if (offset === 2) return plannedHour(person.status_day_after_tomorrow, person.status_day_after_tomorrow_hours) ?? 0;
+  return 0;
+}
+
+function readStatusRows(rows: unknown, people: readonly PreviousStatus[], today = new Date()): StatusUpdate[] {
   if (!Array.isArray(rows) || rows.length === 0 || rows.some((row) => !Array.isArray(row))) {
     throw new UserError(400, 'sheet_invalid', 'הקובץ אינו תקין');
   }
@@ -277,7 +312,7 @@ function readStatusRows(rows: unknown, people: readonly { name: string }[]): Sta
     const tomorrowText = cellText(row[tomorrowCol]);
     const afterText = cellText(row[afterCol]);
     if (todayText === '' && tomorrowText === '' && afterText === '') continue;
-    const status = readPresence(todayText, TODAY_STATUS, name);
+    const status = readPresence(todayText, LATER_STATUS, name);
     const statusTomorrow = readPresence(tomorrowText, LATER_STATUS, name);
     const statusAfter = readPresence(afterText, LATER_STATUS, name);
     const person = byName.get(name);
@@ -287,6 +322,7 @@ function readStatusRows(rows: unknown, people: readonly { name: string }[]): Sta
     updates.push({
       name: person.name,
       status,
+      status_hours: hourFromLastReport(person, today, status),
       status_tomorrow: statusTomorrow,
       status_tomorrow_hours: readHour(row[tomorrowHourCol], name, statusTomorrow === 'go' || statusTomorrow === 'return'),
       status_day_after_tomorrow: statusAfter,
@@ -404,7 +440,7 @@ router.post('/import', async (req, res) => {
 // Import דוח 1. Update statuses for people who already exist.
 router.post('/statuses', async (req, res) => {
   try {
-    const people = await Users.find().select('name').lean();
+    const people = await Users.find().select('name status status_hours status_timestamp status_tomorrow status_tomorrow_hours status_day_after_tomorrow status_day_after_tomorrow_hours').lean();
     const updates = readStatusRows(req.body?.rows, people);
     const now = new Date();
     if (updates.length > 0) {
@@ -414,6 +450,7 @@ router.post('/statuses', async (req, res) => {
           update: {
             $set: {
               status: item.status,
+              status_hours: item.status_hours,
               status_tomorrow: item.status_tomorrow,
               status_tomorrow_hours: item.status_tomorrow_hours,
               status_day_after_tomorrow: item.status_day_after_tomorrow,

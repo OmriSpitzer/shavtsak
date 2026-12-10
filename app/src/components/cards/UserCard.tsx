@@ -3,6 +3,8 @@ import { type DirectoryUser, type LaterStatus, type TodayStatus } from '@shared/
 const TODAY_LABEL: Record<TodayStatus, string> = {
   home: 'בית',
   miluim: 'בסיס',
+  go: 'יוצא',
+  return: 'חוזר',
 }
 
 const LATER_LABEL: Record<LaterStatus, string> = {
@@ -71,7 +73,7 @@ export function UserCard({
               {person.rank ?? 'ללא דרגה'}
             </span>
           </div>
-          <span className={todayClass(person.status)}>{TODAY_LABEL[person.status]}</span>
+          <span className={todayClass(person.status)}>{person.status === 'go' || person.status === 'return' ? `${TODAY_LABEL[person.status]} ${person.statusHours}` : TODAY_LABEL[person.status]}</span>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           {person.qualifications.length > 0 ? person.qualifications.map((item) => (

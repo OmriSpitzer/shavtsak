@@ -1,5 +1,5 @@
 import type { DayStatus, Rank } from '../../shared/systemTypes.tsx';
-import { DEFAULT_ASSIGNMENT_WEIGHT } from './constants.tsx';
+import { DEFAULT_ASSIGNMENT_WEIGHT, HOURS_AFTER_ASSIGNMENT } from './constants.tsx';
 import { clockInstant } from './opening.ts';
 import type { PresenceStatus, TimeRange } from './types.ts';
 
@@ -11,6 +11,7 @@ export type MemberStatus = {
   qualifications: readonly string[]
   statusTimestamp: Date | string | null
   status: string
+  statusHours: number
   statusTomorrow: string
   statusTomorrowHours: number
   statusDayAfterTomorrow: string
@@ -83,7 +84,7 @@ export class Member {
     this.qualifications = user.qualifications;
     this.weight = weight;
     this.horizon = Member.horizonOf(user.statusTimestamp);
-    const today: PresenceStatus = user.status === 'miluim' ? 'miluim' : 'home';
+    const today = laterStatus(user.status);
     const tomorrow = laterStatus(user.statusTomorrow);
     const dayAfter = laterStatus(user.statusDayAfterTomorrow);
     if (this.horizon.length === 3) {
@@ -94,6 +95,7 @@ export class Member {
     this.presence = Member.presenceOf(
       this.horizon,
       today,
+      user.statusHours,
       tomorrow,
       user.statusTomorrowHours,
       dayAfter,
@@ -151,7 +153,24 @@ export class Member {
       cursor = interval.end;
       if (cursor >= range.end) return true;
     }
-    return cursor >= range.end;
+    if (cursor >= range.end) return true;
+    return this.continuesPastHorizon(range, cursor);
+  }
+
+  // A shift that starts inside the known days may finish after the last midnight.
+  private continuesPastHorizon(range: TimeRange, cursor: number): boolean {
+    if (this.horizon.length !== 3 || range.start >= cursor) return false;
+    const horizonEnd = clockInstant(shiftDay(this.horizon[2], 1), '00:00');
+    return horizonEnd !== null && cursor >= horizonEnd && range.end > cursor;
+  }
+
+  restDistance(range: TimeRange): number {
+    const rest = HOURS_AFTER_ASSIGNMENT;
+    const { previous, nextStart } = this.nearestShift(range);
+    let distance = 0;
+    if (previous) distance += Math.abs((range.start - previous.end) - rest);
+    if (nextStart !== null) distance += Math.abs((nextStart - range.end) - rest);
+    return distance;
   }
 
   countOf(jobId: string): number {
@@ -169,6 +188,12 @@ export class Member {
     this.credit(jobId, range, requireBreak);
   }
 
+  release(jobId: string, range: TimeRange): void {
+    this.counts.set(jobId, Math.max(0, this.countOf(jobId) - 1));
+    const index = this.spans.findIndex((span) => span.start === range.start && span.end === range.end);
+    if (index >= 0) this.spans.splice(index, 1);
+  }
+
   private static horizonOf(timestamp: Date | string | null): string[] {
     const date = readTimestamp(timestamp);
     if (!date) return [];
@@ -179,6 +204,7 @@ export class Member {
   private static presenceOf(
     horizon: readonly string[],
     today: PresenceStatus,
+    todayHour: number,
     tomorrow: PresenceStatus,
     tomorrowHour: number,
     dayAfter: PresenceStatus,
@@ -186,7 +212,7 @@ export class Member {
   ): TimeRange[] {
     if (horizon.length !== 3) return [];
     const intervals = [
-      presenceOn(horizon[0], today, 0),
+      presenceOn(horizon[0], today, todayHour),
       presenceOn(horizon[1], tomorrow, tomorrowHour),
       presenceOn(horizon[2], dayAfter, dayAfterHour),
     ];

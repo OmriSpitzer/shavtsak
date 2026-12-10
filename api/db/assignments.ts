@@ -57,7 +57,7 @@ assignments.statics.fairnessCounts = function fairnessCounts(): Promise<Fairness
       $project: {
         _id: 0,
         memberId: '$_id.memberId',
-        jobId: '$_id.jobId',
+        jobId: { $toString: '$_id.jobId' },
         count: 1,
       },
     },

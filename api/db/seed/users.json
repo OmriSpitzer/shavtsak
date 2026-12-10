@@ -1188,5 +1188,24 @@
     "status_day_after_tomorrow": "home",
     "status_day_after_tomorrow_hours": 0,
     "__v": 0
+  },
+  {
+    "_id": "6b171b61b5eb5f03382bf57b",
+    "name": "תהילה נעמי שוקט",
+    "rank": "חייל",
+    "qualifications": [
+      "שמירה",
+      "סיור",
+      "כיתת כוננות",
+      "תורן רספ",
+      "מטבח"
+    ],
+    "status": "home",
+    "status_timestamp": null,
+    "status_tomorrow": "home",
+    "status_tomorrow_hours": 0,
+    "status_day_after_tomorrow": "home",
+    "status_day_after_tomorrow_hours": 0,
+    "__v": 0
   }
 ]

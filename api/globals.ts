@@ -3,7 +3,7 @@ import { RANKS, type ApiErrorBody } from '../shared/systemTypes.tsx';
 import type { SchedulerRank } from './scheduler/types.ts';
 
 // Milliseconds in an hour global constant
-export const MILISECNDS_IN_AN_HOUR = 60 * 60 * 1000;
+export const MILLISECONDS_IN_AN_HOUR = 60 * 60 * 1000;
 
 // Send an error response
 export function sendError(res: Response, status: number, code: string, message: string): void {

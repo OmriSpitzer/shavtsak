@@ -12,12 +12,6 @@ export const getSchedule = (): Promise<ScheduleData> => {
   return request<ScheduleData>('/schedule')
 }
 
-// Update the schedule
-export const updateSchedule = async (data: ScheduleData): Promise<void> => {
-  // TODO: Update the schedule
-  return
-}
-
 // Run the schedule algorithm. day is the earliest day that received a new assignment.
 export const runSchedule = (): Promise<{ assignmentCount: number, day: string | null }> => {
   return request<{ assignmentCount: number, day: string | null }>('/schedule', { method: 'POST' })
@@ -25,6 +19,15 @@ export const runSchedule = (): Promise<{ assignmentCount: number, day: string | 
 
 export const deleteSchedule = async (): Promise<ScheduleData> => {
   return request<ScheduleData>('/schedule', { method: 'DELETE' })
+}
+
+export const listBlockedAssignments = async (query: { jobId?: string, day?: string, assignmentId?: string, roster?: boolean }): Promise<{ blocked: string[] }> => {
+  const params = new URLSearchParams()
+  if (query.jobId) params.set('jobId', query.jobId)
+  if (query.day) params.set('day', query.day)
+  if (query.assignmentId) params.set('assignmentId', query.assignmentId)
+  if (query.roster) params.set('roster', '1')
+  return request<{ blocked: string[] }>(`/schedule/eligibility?${params.toString()}`)
 }
 
 export const createAssignment = async (jobId: string, day: string, memberId: string): Promise<ScheduleData> => {
