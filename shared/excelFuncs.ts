@@ -35,7 +35,7 @@ function slotDay(slot: ScheduleSlot): string {
   return `${slot.day.getFullYear()}-${month}-${date}`
 }
 
-const TIME_BANDS = ['6:00-10:00', '10:00-14:00', '14:00-18:00', '18:00-22:00', '22:00-02:00', '02:00-06:00']
+const TIME_BANDS = ['05:00-09:00', '09:00-13:00', '13:00-17:00', '17:00-21:00', '21:00-01:00', '01:00-05:00']
 const HEADER_FILLS = [3, 2, 4, 3, 3, 2, 4]
 const GUARD_ROWS: Record<string, number> = {
   'בוקר': 0,
