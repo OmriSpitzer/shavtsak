@@ -327,11 +327,11 @@ function sheetXml(day: string, rows: string[][]): string {
     const cells: string[] = []
     for (let col = 0; col <= lastCol; col += 1) {
       const value = row[col] ?? ''
-      const black = col >= 8 || excelRow >= 12
+      const black = col >= 9 || excelRow >= 12
       let style = 0
       if (black) style = 10
       else if (excelRow === 1) {
-        if (col === 4 || col === 7) style = 10
+        if (col === 4 || col === 7 || col === 8) style = 10
         else if (col === 5) style = officerLabelStyle(fill)
         else if (col === 6) style = officerNameStyle(fill)
         else if (col === 1 || col === 3) style = headerStyle(fill, true)
@@ -350,8 +350,9 @@ function sheetXml(day: string, rows: string[][]): string {
     'D4:D5', 'D6:D7', 'D8:D9',
     'E4:E9', 'F4:F9',
     'G4:G9', 'H4:H9',
+    'I4:I9'
   ]
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetFormatPr customHeight="1" defaultColWidth="11.22" defaultRowHeight="15"/><cols><col customWidth="1" min="1" max="1" width="16.78"/><col customWidth="1" min="2" max="8" width="20.78"/></cols><sheetData>${lines.join('')}</sheetData><mergeCells count="${merges.length}">${merges.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells></worksheet>`
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetFormatPr customHeight="1" defaultColWidth="11.22" defaultRowHeight="15"/><cols><col customWidth="1" min="1" max="1" width="16.78"/><col customWidth="1" min="2" max="9" width="20.78"/></cols><sheetData>${lines.join('')}</sheetData><mergeCells count="${merges.length}">${merges.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells></worksheet>`
 }
 
 export function assignmentsWorkbookBytes(slots: readonly ScheduleSlot[]): Uint8Array {
@@ -385,7 +386,7 @@ function createdStamp(now = new Date()): string {
 }
 
 function dayRows(day: string, slots: readonly ScheduleSlot[], createdAt: string): string[][] {
-  const COLUMN_TITLES = ['ש"ג', 'תפוז', 'סיור', 'כרמל א', 'כרמל ב', 'מטבח', 'תורן רס"פ']
+  const COLUMN_TITLES = ['ש"ג', 'תפוז', 'סיור', 'כרמל א', 'כרמל ב', 'מטבח', 'תורן רס"פ', 'נהג סוואנה']
 
   const rows: string[][] = [
     ['יום:', hebrewWeekday(day), 'תאריך:', sheetDate(day), '', 'קצין מוצב:', sortedNames(named(slots, 'קצין מוצב')).join(', '), ''],
@@ -411,6 +412,7 @@ function dayRows(day: string, slots: readonly ScheduleSlot[], createdAt: string)
   rows[3][5] = readinessText(slots, 'כרמל ב', 'מפקד כרמל ב')
   rows[3][6] = dutyText(slots, 'מטבח')
   rows[3][7] = dutyText(slots, 'תורנות רספ')
+  rows[3][8] = dutyText(slots, 'נהג סוואנה')
   return rows
 }
 
