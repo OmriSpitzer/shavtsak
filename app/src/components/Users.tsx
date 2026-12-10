@@ -40,17 +40,17 @@ function matchesQuery(person: DirectoryUser, query: string) {
   return person.name.includes(needle)
 }
 
-function qualificationColumns(people: DirectoryUser[], catalog: string[]): string[] {
-  const known = new Set(catalog)
-  const extra: string[] = []
-  for (const person of people) {
-    for (const name of person.qualifications) {
-      if (!known.has(name) && !extra.includes(name)) extra.push(name)
-    }
-  }
-  extra.sort((left, right) => left.localeCompare(right, 'he'))
-  return [...catalog, ...extra]
-}
+// function qualificationColumns(people: DirectoryUser[], catalog: string[]): string[] {
+//   const known = new Set(catalog)
+//   const extra: string[] = []
+//   for (const person of people) {
+//     for (const name of person.qualifications) {
+//       if (!known.has(name) && !extra.includes(name)) extra.push(name)
+//     }
+//   }
+//   extra.sort((left, right) => left.localeCompare(right, 'he'))
+//   return [...catalog, ...extra]
+// }
 
 export function Users() {
   const [people, setPeople] = useState<DirectoryUser[] | null>(null)
