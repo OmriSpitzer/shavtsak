@@ -187,8 +187,8 @@ function choiceClass(selected: boolean): string {
 }
 
 function memberClass(selected: boolean, blocked: boolean, grey: boolean): string {
-  if (blocked) return 'shrink-0 cursor-not-allowed rounded-2xl border border-red-300 bg-red-200 px-3 py-2 text-start text-sm text-red-950'
-  if (grey) return 'shrink-0 cursor-not-allowed rounded-2xl border border-stone-200 bg-stone-200 px-3 py-2 text-start text-sm text-stone-500'
+  if (blocked) return 'shrink-0 rounded-2xl border border-red-300 bg-red-200 px-3 py-2 text-start text-sm text-red-950'
+  if (grey) return 'shrink-0 rounded-2xl border border-stone-200 bg-stone-200 px-3 py-2 text-start text-sm text-stone-500'
   return `shrink-0 rounded-2xl border px-3 py-2 text-start text-sm ${selected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 text-emerald-950'}`
 }
 

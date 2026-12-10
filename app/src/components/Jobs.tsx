@@ -34,31 +34,85 @@ function DateField({
   value,
   min,
   max,
-  disabled,
   onChange,
 }: {
   value: string
   min?: string
   max?: string
-  disabled: boolean
   onChange: (value: string) => void
 }) {
-  const shown = displayDate(value)
+  const [digits, setDigits] = useState(value ? value.replaceAll('-', '') : '')
+
+  useEffect(() => {
+    setDigits(value ? value.replaceAll('-', '') : '')
+  }, [value])
+
+  const formatted = [
+    digits.slice(0, 2),
+    digits.slice(2, 4),
+    digits.slice(4, 8),
+  ].filter(Boolean).join('/')
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (/^\d$/.test(event.key)) {
+      event.preventDefault()
+      const next = (digits + event.key).slice(0, 8)
+      setDigits(next)
+
+      if (next.length === 8) {
+        const day = Number(next.slice(0, 2))
+        const month = Number(next.slice(2, 4))
+        const year = Number(next.slice(4, 8))
+        const parsed = new Date(year, month - 1, day)
+
+        if (
+          parsed.getFullYear() === year &&
+          parsed.getMonth() === month - 1 &&
+          parsed.getDate() === day
+        ) {
+          onChange(`${next.slice(4, 8)}-${next.slice(2, 4)}-${next.slice(0, 2)}`)
+        }
+      }
+    } else if (event.key === 'Backspace') {
+      event.preventDefault()
+      const next = digits.slice(0, -1)
+      setDigits(next)
+      if (!next) onChange('')
+    } else if (event.key.length === 1) {
+      event.preventDefault()
+    }
+  }
+
   return (
-    <div className="relative">
-      <div aria-hidden dir="ltr" className={`${fieldClass} flex items-center justify-between ${disabled ? 'opacity-50' : ''}`}>
-        <span className={shown ? '' : 'text-stone-400'}>{shown || 'dd/mm/yyyy'}</span>
-        <FontAwesomeIcon icon={faCalendar} className="text-sm text-emerald-700" />
-      </div>
+    <div className="relative flex items-center">
+      <input
+        type="text"
+        inputMode="numeric"
+        placeholder="dd/mm/yyyy"
+        value={formatted}
+        onKeyDown={handleKeyDown}
+        onChange={() => {}}
+        className={`${fieldClass} w-full pr-12`}
+        aria-label="תאריך בפורמט יום/חודש/שנה"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute right-4 text-sm text-emerald-700"
+      >
+        <FontAwesomeIcon icon={faCalendar} />
+      </span>
       <input
         type="date"
-        dir="ltr"
         value={value}
         min={min}
         max={max}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        onChange={(event) => {
+          const next = event.target.value
+          setDigits(next ? next.replaceAll('-', '') : '')
+          onChange(next)
+        }}
+        aria-label="בחירת תאריך מהלוח"
+        className="absolute right-0 h-full w-12 cursor-pointer opacity-0"
       />
     </div>
   )
@@ -395,11 +449,11 @@ export function Jobs() {
           <div className="grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
               מתאריך
-              <DateField value={startDate} max={endDate || undefined} onChange={setStartDate} disabled={pending} />
+              <DateField value={startDate} max={endDate || undefined} onChange={setStartDate} />
             </label>
             <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
               עד
-              <DateField value={endDate} min={startDate || undefined} onChange={setEndDate} disabled={pending} />
+              <DateField value={endDate} min={startDate || undefined} onChange={setEndDate} />
             </label>
           </div>
           <fieldset className="flex flex-col gap-2 border-0 p-0">
