@@ -35,17 +35,16 @@ function slotDay(slot: ScheduleSlot): string {
   return `${slot.day.getFullYear()}-${month}-${date}`
 }
 
-const TIME_BANDS = ['05:00-09:00', '09:00-13:00', '13:00-17:00', '17:00-21:00', '21:00-01:00', '01:00-05:00']
+const TIME_BANDS = ['01:00-05:00', '05:00-09:00', '09:00-13:00', '13:00-17:00', '17:00-21:00', '21:00-01:00']
 const HEADER_FILLS = [3, 2, 4, 3, 3, 2, 4]
 const GUARD_ROWS: Record<string, number> = {
-  'בוקר': 0,
-  'צהריים': 1,
-  'אחה״צ': 2,
-  'אחה"צ': 2,
-  'ערב': 3,
-  'לילה': 4,
-  'עם שחר': 5,
-  'לפנות בוקר': 5,
+  'לפנות בוקר': 0,
+  'בוקר': 1,
+  'צהריים': 2,
+  'אחה״צ': 3,
+  'אחה"צ': 3,
+  'ערב': 4,
+  'לילה': 5,
 }
 
 const clean = (value: string) => value.replace(/['׳]/g, '')
@@ -323,7 +322,7 @@ function sheetXml(day: string, rows: string[][]): string {
   const lastRow = 40
   for (let excelRow = 1; excelRow <= lastRow; excelRow += 1) {
     const row = rows[excelRow - 1] ?? []
-    const height = excelRow === 1 ? 42.75 : excelRow === 2 || excelRow === 11 ? 19.5 : excelRow >= 3 && excelRow <= 9 ? 64 : 15
+    const height = excelRow === 1 ? 42.75 : excelRow === 2 || excelRow === 11 ? 19.5 : excelRow >= 3 && excelRow <= 9 ? 80 : 15
     const cells: string[] = []
     for (let col = 0; col <= lastCol; col += 1) {
       const value = row[col] ?? ''
@@ -347,10 +346,9 @@ function sheetXml(day: string, rows: string[][]): string {
   }
 
   const merges = [
-    'D4:D5', 'D6:D7', 'D8:D9',
+    'D5:D6', 'D7:D8',
     'E4:E9', 'F4:F9',
-    'G4:G9', 'H4:H9',
-    'I4:I9'
+    'G4:G9', 'H4:H9', 'I4:I9',
   ]
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetFormatPr customHeight="1" defaultColWidth="11.22" defaultRowHeight="15"/><cols><col customWidth="1" min="1" max="1" width="16.78"/><col customWidth="1" min="2" max="9" width="20.78"/></cols><sheetData>${lines.join('')}</sheetData><mergeCells count="${merges.length}">${merges.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells></worksheet>`
 }
@@ -405,9 +403,9 @@ function dayRows(day: string, slots: readonly ScheduleSlot[], createdAt: string)
       rows[row][2] = [rows[row][2], personName(slot)].filter(Boolean).join('\n')
     }
   }
-  rows[3][3] = patrolText(slots, 'סיור - בוקר', 'מפקד סיור - בוקר')
-  rows[5][3] = patrolText(slots, 'סיור - צהריים', 'מפקד סיור - צהריים')
-  rows[7][3] = patrolText(slots, 'סיור - לילה', 'מפקד סיור - לילה')
+  rows[4][3] = patrolText(slots, 'סיור - בוקר', 'מפקד סיור - בוקר')
+  rows[6][3] = patrolText(slots, 'סיור - צהריים', 'מפקד סיור - צהריים')
+  rows[8][3] = patrolText(slots, 'סיור - לילה', 'מפקד סיור - לילה')
   rows[3][4] = readinessText(slots, 'כרמל א', 'מפקד כרמל א')
   rows[3][5] = readinessText(slots, 'כרמל ב', 'מפקד כרמל ב')
   rows[3][6] = dutyText(slots, 'מטבח')
