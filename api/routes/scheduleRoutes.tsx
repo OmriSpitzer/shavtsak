@@ -1,204 +1,429 @@
 import { Router, type Request, type Response } from 'express';
-import type { ScheduleData } from '../../shared/systemTypes.tsx';
-import { ActionLog } from '../db/actionLog.ts';
-import { AssignmentSchema } from '../db/assignments.ts';
-import { applyAssignmentDone, loadPublishedSchedule, scheduleOpenings, syncAssignmentDone } from '../db/publishedSchedule.ts';
-import { adminAuthentication, sendError } from '../globals.ts';
-import { cachePublishedSchedule, clearPublishedSchedule, readCachedSchedule, withScheduleLock } from '../redis/schedule.ts';
-import { createSchedule } from '../scheduler/createSchedule.ts';
+import { Assignments, type AssignmentDocument } from '../db/assignments.ts';
+import { Jobs } from '../db/jobs.ts';
+import { Missions, type MissionLean } from '../db/missions.ts';
+import { MILLISECONDS_IN_AN_HOUR, sendError } from '../globals.ts';
 import { AssignmentEditError, AssignmentManager } from '../scheduler/assigmentManager.ts';
+import { MilitaryRanks } from '../db/militaryRanks.ts';
+import { Scheduler } from '../scheduler/scheduler.ts';
+import type { SchedulerAssignment, SchedulerJob, SchedulerUser } from '../scheduler/types.ts';
+import { scheduledDays, type ScheduleData, type ScheduleSlot } from '../../shared/systemTypes.tsx';
+import { Users, type UserDocument } from '../db/users.ts';
 
-// Schedule router
-const router = Router();
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+//                                               UTILITY FUNCTIONS
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-// Edit the schedule
-const editSchedule = async (
-  res: Response, authenticationId: string, detail: Record<string, string>,
-  edit: () => Promise<void>,
-): Promise<void> => {
-  let schedule: ScheduleData | null = null;
-  let failure = '';
-  const locked = await withScheduleLock(async () => {
-    try {
-      await edit();
-      const schedule = await loadPublishedSchedule();
-      await cachePublishedSchedule(schedule);
-      schedule.openings = await scheduleOpenings(schedule.slots);
-      await ActionLog.create({
-        at: new Date(),
-        authenticationId,
-        kind: 'scheduleRequest',
-        applied: true,
-        detail,
-      });
-    } catch (error) {
-      if (!(error instanceof AssignmentEditError)) throw error;
-      failure = error.message;
-    }
-  });
+// Convert a day string to a date
+const dayKeyToDate = (value: string | undefined): Date | null => {
+  try {
+    if (!value) return null;
+    const [year, month, date] = value.split('-').map(Number);
+    const dayAsDate = new Date(year, month - 1, date);
 
-  // If locked, return error
-  if (!locked) {
-    sendError(res, 409, 'schedule_locked', 'השיבוץ רץ כעת. נסו שוב');
-    return;
+    // Check if the date is valid
+    if (dayAsDate.getFullYear() !== year ||
+      dayAsDate.getMonth() !== month - 1 || dayAsDate.getDate() !== date)
+      return null;
+
+    return dayAsDate;
+  } catch (error) {
+    return null;
   }
-
-  // If failure or no schedule, return error
-  if (failure || !schedule) {
-    sendError(res, 400, 'invalid_assignment', failure || 'השיבוץ נכשל');
-    return;
-  }
-
-  // Return schedule
-  res.json(schedule);
 }
 
-// Get schedule
+// Convert a date to a day key
+const dateToDayKey = (value: Date): string => {
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
+  return `${value.getFullYear()}-${month}-${day}`;
+}
+
+// ------------------------------------------------------------
+function storedDay(assignment: { day?: string, timestamp: Date }): string {
+  if (assignment.day && dayKeyToDate(assignment.day)) return assignment.day;
+  const timestamp = assignment.timestamp instanceof Date ? assignment.timestamp : new Date(assignment.timestamp);
+  return dateToDayKey(timestamp);
+}
+// ------------------------------------------------------------
+
+// Read the schedule
+const readSchedule = async (): Promise<ScheduleData> => {
+  // Get the users, missions and assignments
+  const [users, missions, assignments] = await Promise.all([
+    Users.find().lean(),
+    Missions.find().lean(),
+    Assignments.find().lean(),
+  ]);
+
+  // Create names and mission id maps. Assignments store the person's name in memberId.
+  const nameMap = new Map(users.map((user) => [user.name, user.name]));
+  const missionMap = new Map(missions.map((mission) => [String(mission._id), mission]));
+
+  // Create the slots
+  const slots: ScheduleSlot[] = assignments.map((assignment) => {
+    const mission = missionMap.get(assignment.jobId);
+
+    return {
+      id: String(assignment._id),
+      jobName: mission?.name ?? '',
+      day: storedDay(assignment),
+      startHour: mission?.startHour ?? '',
+      endHour: mission?.endHour ?? '',
+      jobId: assignment.jobId,
+      memberId: assignment.memberId,
+      memberName: nameMap.get(assignment.memberId) ?? assignment.memberId ?? null,
+      done: assignment.done,
+    };
+  });
+
+  // Sort the slots by day and start hour
+  slots.sort((left, right) => String(left.day).localeCompare(String(right.day)) || left.startHour.localeCompare(right.startHour) || left.jobName.localeCompare(right.jobName, 'he'));
+
+  return {
+    slots,
+    openings: [],
+    impact: { jobCount: slots.length, mean: 0, weight: 0, gap: 0 },
+  };
+}
+
+
+
+// Convert a user to a scheduler user
+const toSchedulerUser = (user: UserDocument): SchedulerUser => {
+  return {
+    name: user.name,
+    rank: user.rank,
+    qualifications: user.qualifications ?? [],
+    statusTimestamp: user.status_timestamp,
+    status: user.status === 'miluim' || user.status === 'go' || user.status === 'return' ? user.status : 'home',
+    statusHours: user.status_hours ?? 0,
+    statusTomorrow: user.status_tomorrow === 'miluim' || user.status_tomorrow === 'go' || user.status_tomorrow === 'return' ? user.status_tomorrow : 'home',
+    statusTomorrowHours: user.status_tomorrow_hours,
+    statusDayAfterTomorrow: user.status_day_after_tomorrow === 'miluim' || user.status_day_after_tomorrow === 'go' || user.status_day_after_tomorrow === 'return' ? user.status_day_after_tomorrow : 'home',
+    statusDayAfterTomorrowHours: user.status_day_after_tomorrow_hours,
+  };
+}
+
+// Convert a mission to a scheduler job
+const toSchedulerJob = (mission: MissionLean): SchedulerJob => {
+  return {
+    id: String(mission._id),
+    name: mission.name,
+    fairnessJobId: mission.jobId,
+    days: scheduledDays(mission),
+    requiredMembers: mission.requiredMembers,
+    startHour: mission.startHour,
+    endHour: mission.endHour,
+    minRank: mission.minRank,
+    maxRank: mission.maxRank,
+    qualifications: mission.qualifications ?? [],
+    requireBreak: mission.requireBreak !== false,
+  };
+}
+
+// Get the already done assignments
+const getDoneAssignments = (assignments: AssignmentDocument[]): SchedulerAssignment[] => {
+  const groups = new Map<string, { jobId: string, day: string, rows: AssignmentDocument[] }>();
+
+  // Group the assignments by jobId and day
+  for (const assignment of assignments) {
+    const day = storedDay(assignment);
+    const key = `${assignment.jobId}\0${day}`;
+    const group = groups.get(key) ?? { jobId: assignment.jobId, day, rows: [] };
+
+    // Add the assignment to the group
+    group.rows.push(assignment);
+    groups.set(key, group);
+  }
+
+  // Create the done assignments
+  const seats: SchedulerAssignment[] = [];
+  for (const group of groups.values()) {
+    const rows = [...group.rows].sort((left, right) => String(left.memberId).localeCompare(String(right.memberId)));
+    
+    // Create the done assignments
+    rows.forEach((assignment, slot) => {
+      seats.push({
+        memberId: assignment.memberId,
+        jobId: group.jobId,
+        day: group.day,
+        slot,
+        done: assignment.done,
+      });
+    });
+  }
+
+  return seats;
+}
+
+// Convert a day and time to milliseconds
+const dayTimeToMiliseconds = (date: string, time: string): number => {
+  try {
+    // Convert the date and time to milliseconds
+    const [year, month, day] = date.split('-').map(Number);
+    const [h, m] = time.split(':').map(Number);
+
+    const dateTime = new Date(year, month - 1, day, h, m, 0, 0);
+    return dateTime.getTime();
+  } catch (error) {
+    return 0;
+  }
+}
+
+// Send an assignment edit failure, or the route fallback
+const sendAssignmentError = (res: Response, error: unknown, fallback: string): void => {
+  if (error instanceof AssignmentEditError) {
+    sendError(res, error.status, error.code, error.message);
+    return;
+  }
+  sendError(res, 409, 'assignment_failed', fallback);
+}
+
+// Router for the schedule routes
+const router = Router();
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+//                                               SCHEDULE ROUTES
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+// Get the schedule
 router.get('/', async (_req: Request, res: Response) => {
-  // Get redis cached schedule
-  const cached = await readCachedSchedule();
-
-  // Check if cached schedule is valid
-  const isValid = !!cached && cached.slots.every((slot) => typeof slot.id === 'string' && slot.id !== '');
-
-  // Inline done assignments or load published schedule
-  const schedule = isValid ?
-    applyAssignmentDone(cached) :
-    await loadPublishedSchedule();
-
-  // Redis Hit/Miss
-  if (isValid) await syncAssignmentDone();
-  else await cachePublishedSchedule(schedule);
-
-  // Calculate openings
-  schedule.openings = await scheduleOpenings(schedule.slots);
-
-  res.json(schedule);
+  try {
+    res.json(await readSchedule());
+  } catch (error) {
+    console.error(error);
+    sendError(res, 500, 'schedule_failed', 'טעינת השיבוץ נכשלה');
+  }
 });
 
-// Put schedule
-router.put('/', (_req: Request, res: Response) => {
-  // TODO: write the schedule
+// Create a schedule
+router.post('/', async (_req: Request, res: Response) => {
+  // Get the users, missions, ranks and assignments
+  const [users, missions, ranks, assignments] = await Promise.all([
+    Users.find().lean(),
+    Missions.find().lean(),
+    MilitaryRanks.find().lean(),
+    Assignments.find().lean(),
+  ]);
 
-  res.status(204).send();
-});
+  try {
+    // Create the jobs
+    const jobs = missions.map((mission) => toSchedulerJob(mission));
+    const doneAssignments = getDoneAssignments(assignments);
 
-// Create schedule using the scheduler algorithm
-router.post('/', async (req: Request, res: Response) => {
-  const authenticationId = await adminAuthentication(req, res);
-  if (!authenticationId) return;
-
-  // Create the schedule by locking
-  let assignmentCount = 0;
-  const locked = await withScheduleLock(async () => {
-    // Create the schedule
-    assignmentCount = await createSchedule();
-
-    // Create the action log
-    await ActionLog.create({
-      at: new Date(),
-      authenticationId,
-      kind: 'scheduleRun',
-      applied: true,
-      detail: { assignmentCount },
+    // Use the scheduler to create the schedule
+    const created = Scheduler.create({
+      users: users.map((user) => toSchedulerUser(user)),
+      jobs,
+      ranks: ranks.map((rank) => ({ name: rank.name, rankId: rank.rank_id })),
+      doneAssignments,
     });
+
+    // If no assignments were created, return an error
+    if (created.length === 0) return { assignmentCount: 0, day: null };
+
+    // Create the assignments
+    const missionById = new Map(jobs.map((job) => [job.id, job]));
+    await Assignments.insertMany(created.map((assignment) => {
+      // Get the mission and the end time
+      const mission = missionById.get(assignment.jobId);
+      const endMs = dayTimeToMiliseconds(assignment.day, mission?.endHour ?? '');
+
+      const now = new Date();
+      return {
+        memberId: assignment.memberId,
+        jobId: assignment.jobId,
+        day: assignment.day,
+        done: now.getTime() >= endMs,
+        timestamp: dateToDayKey(now),
+      };
+    }));
+
+    // Get the first day of the schedule
+    const day = created.map((assignment) => assignment.day).sort()[0] ?? null;
+
+    res.status(201).json({ assignmentCount: created.length, day });
+  } catch (error) {
+    console.error(error);
+    sendError(res, 500, 'schedule_failed', 'יצירת השיבוץ נכשלה');
+  }
+});
+
+
+// Delete the schedule (deletes tomorrow and the two days after it)
+
+router.delete('/', async (_req: Request, res: Response) => {
+  // Get the next 3 days
+  const days = [1, 2, 3].map((offset) => {
+    const now = new Date();
+    const date = new Date(now.getTime() + offset * 24 * MILLISECONDS_IN_AN_HOUR);
+    return dateToDayKey(date);
   });
 
-  // If locked, return error
-  if (!locked) {
-    sendError(res, 409, 'schedule_locked', 'השיבוץ רץ כעת. נסו שוב');
-    return;
-  }
+  // Get the from and until dates
+  const from = dayKeyToDate(days[0]);
+  const until = dayKeyToDate(days[days.length - 1]);
 
-  // Return number of assignments
-  res.json({ assignmentCount });
-});
-
-// Delete schedule
-router.delete('/', async (req: Request, res: Response) => {
-  const authenticationId = await adminAuthentication(req, res);
-  if (!authenticationId) return;
-
-  // Delete the schedule by locking
-  const locked = await withScheduleLock(async () => {
-    // Delete all assignments
-    const removed = await AssignmentSchema.deleteMany({});
-
-    // Clear published schedule
-    await clearPublishedSchedule();
-
-    // Create the action log
-    await ActionLog.create({
-      at: new Date(),
-      authenticationId,
-      kind: 'scheduleRun',
-      applied: true,
-      detail: { cleared: removed.deletedCount },
+  try {
+    await Assignments.deleteMany({
+      $or: [
+        { day: { $in: days } },
+        {
+          timestamp: { $gte: from, $lt: until },
+          $or: [{ day: { $exists: false } }, { day: null }, { day: '' }],
+        },
+      ],
     });
-  });
 
-  // If locked, return error
-  if (!locked) {
-    sendError(res, 409, 'schedule_locked', 'השיבוץ רץ כעת. נסו שוב');
-    return;
+    const schedule = await readSchedule();
+    res.status(200).json(schedule);
+  } catch (error) {
+    console.error(error);
+    sendError(res, 500, 'schedule_failed', 'מחיקת השיבוץ נכשלה');
   }
-
-  res.status(204).send();
 });
 
-// Insert assignment
-router.post('/assignments', async (req: Request, res: Response) => {
-  const authenticationId = await adminAuthentication(req, res);
-  if (!authenticationId) return;
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+//                                           ASSIGNMENTS ROUTES
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-  // Get the assignment details
-  const jobId = typeof req.body?.jobId === 'string' ? req.body.jobId.trim() : '';
-  const day = typeof req.body?.day === 'string' ? req.body.day.trim() : '';
-  const memberId = typeof req.body?.memberId === 'string' ? req.body.memberId.trim() : '';
+// Get the fairness table
+router.get('/fairness', async (_req: Request, res: Response) => {
+  try {
+    // Get the users, jobs and assignments (fairness counts)
+    const [users, jobs, counts] = await Promise.all([
+      Users.find().select({ name: 1 }).lean(),
+      Jobs.find().select({ name: 1 }).lean(),
+      Assignments.fairnessCounts(),
+    ]);
 
-  // Validate details
-  if (!jobId || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !memberId) {
-    sendError(res, 400, 'invalid_assignment', 'השיבוץ שנשלח אינו תקין');
-    return;
+    // Create the columns
+    const columns = jobs
+      .map((job) => ({ id: String(job._id), name: job.name }))
+      .sort((left, right) => left.name.localeCompare(right.name, 'he') || left.id.localeCompare(right.id));
+
+    // Create the count by map
+    const countBy = new Map(
+      counts.map((item) => [`${item.memberId}\0${String(item.jobId)}`, item.count]),
+    );
+
+    // Create the rows. Assignments store the person's name in memberId.
+    const rows = users
+      .map((user) => ({
+        name: user.name,
+        counts: columns.map((job) => countBy.get(`${user.name}\0${job.id}`) ?? 0),
+      }))
+      .sort((left, right) => left.name.localeCompare(right.name, 'he'));
+
+    res.json({ jobs: columns, rows });
+  } catch (error) {
+    console.error(error);
+    sendError(res, 500, 'fairness_failed', 'טעינת טבלת הצדק נכשלה');
   }
-
-  // Edit the schedule
-  await editSchedule(res, authenticationId, { op: 'insert', jobId, day, memberId }, () => AssignmentManager.insert({ jobId, day, memberId }));
 });
 
-// Change assignment
-router.patch('/assignments/:id', async (req: Request, res: Response) => {
-  const authenticationId = await adminAuthentication(req, res);
-  if (!authenticationId) return;
-
-  // Get the assignment details
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const id = typeof rawId === 'string' ? rawId.trim() : '';
-  const memberId = typeof req.body?.memberId === 'string' ? req.body.memberId.trim() : '';
-  if (!id || !memberId) {
-    sendError(res, 400, 'invalid_assignment', 'השיבוץ שנשלח אינו תקין');
-    return;
+// Names that add or change would reject for the chosen seat
+router.get('/eligibility', async (req: Request, res: Response) => {
+  try {
+    const assignmentId = String(req.query.assignmentId || '').trim();
+    const jobId = String(req.query.jobId || '').trim();
+    const day = String(req.query.day || '').trim();
+    const roster = String(req.query.roster || '') === '1';
+    if (assignmentId && !assignmentId.match(/^[a-fA-F0-9]{24}$/)) {
+      return sendError(res, 404, 'assignment_missing', 'השיבוץ לא נמצא');
+    }
+    if (!assignmentId && !jobId.match(/^[a-fA-F0-9]{24}$/)) {
+      return sendError(res, 404, 'mission_missing', 'המשימה לא נמצאה');
+    }
+    const blocked = await AssignmentManager.blockedNames({
+      jobId,
+      day,
+      assignmentId: assignmentId || null,
+      roster,
+    });
+    res.json({ blocked });
+  } catch (error) {
+    sendAssignmentError(res, error, 'בדיקת השיבוץ נכשלה');
   }
-
-  // Edit the schedule
-  await editSchedule(res, authenticationId, { op: 'change', id, memberId }, () => AssignmentManager.change(id, memberId));
 });
 
-// Delete assignment
-router.delete('/assignments/:id', async (req: Request, res: Response) => {
-  const authenticationId = await adminAuthentication(req, res);
-  if (!authenticationId) return;
+// Create a new assignment
+router.post('/assignment/:id', async (req: Request, res: Response) => {
+  try {
+    // Get all parameters from the request
+    const missionId = String(req.params.id || '').trim();
+    const dayKey = String(req.body.day || '').trim();
+    const day = dayKeyToDate(dayKey);
+    const memberId = String(req.body.memberId || '').trim();
 
-  // Get the assignment details
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const id = typeof rawId === 'string' ? rawId.trim() : '';
-  if (!id) {
-    sendError(res, 400, 'invalid_assignment', 'השיבוץ שנשלח אינו תקין');
+    // Validate the parameters
+    if (!missionId.match(/^[a-fA-F0-9]{24}$/)) return sendError(res, 404, 'mission_missing', 'המשימה לא נמצאה');
+    if (!day) return sendError(res, 400, 'bad_day', 'היום אינו תקין');
+    if (!memberId) return sendError(res, 400, 'user_missing', 'המשתמש לא נמצא');
+
+    await AssignmentManager.insert({ jobId: missionId, day: dayKey, memberId });
+
+    // Return the schedule
+    const schedule = await readSchedule();
+
+    res.status(201).json(schedule);
+  } catch (error) {
+    sendAssignmentError(res, error, 'הוספת השיבוץ נכשלה');
+  }
+});
+
+// Update an assignment
+router.patch('/assignment/:id', async (req: Request, res: Response) => {
+  try {
+    const assignmentId = String(req.params.id || '').trim();
+    const memberId = String(req.body.memberId || '').trim();
+
+    // Validate the parameters
+    if (!assignmentId.match(/^[a-fA-F0-9]{24}$/)) return sendError(res, 404, 'assignment_missing', 'השיבוץ לא נמצא');
+    if (!memberId) return sendError(res, 400, 'user_missing', 'המשתמש לא נמצא');
+
+    await AssignmentManager.change(assignmentId, memberId);
+
+    // Return the schedule
+    const schedule = await readSchedule();
+
+    res.json(schedule);
+  } catch (error) {
+    console.error(error);
+    sendAssignmentError(res, error, 'שינוי השיבוץ נכשל');
+  }
+});
+
+// Delete an assignment
+router.delete('/assignment/:id', async (req: Request, res: Response) => {
+  try {
+    const assignmentId = String(req.params.id || '').trim();
+
+    // Validate the parameters
+    if (!assignmentId.match(/^[a-fA-F0-9]{24}$/)) return sendError(res, 404, 'assignment_missing', 'השיבוץ לא נמצא');
+
+    // Get the assignment
+    const assignment = await Assignments.findById(assignmentId).lean();
+    if (!assignment) return sendError(res, 404, 'assignment_missing', 'השיבוץ לא נמצא');
+
+    // Delete the assignment
+    await Assignments.findByIdAndDelete(assignmentId);
+
+    // Return the schedule
+    const schedule = await readSchedule();
+    res.json(schedule);
+  } catch (error) {
+    console.error(error);
+    sendError(res, 409, 'assignment_failed', 'מחיקת השיבוץ נכשלה');
     return;
   }
-
-  // Edit the schedule
-  await editSchedule(res, authenticationId, { op: 'delete', id }, () => AssignmentManager.remove(id));
 });
 
 export default router;

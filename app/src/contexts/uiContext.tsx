@@ -1,10 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ERROR_MESSAGE, MAX_WIDTH, useError } from './errorContext.tsx'
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 
 // Ui Context Value
 type UiContextValue = {
-  isMobile: boolean
   darkMode: boolean
   toggleDarkMode: () => void
 }
@@ -16,32 +14,8 @@ const UiContext = createContext<UiContextValue | null>(null)
 export const GRASS_X = 3
 export const GRASS_Y = 6
 
-function isPhoneSize(): boolean {
-  return Math.min(window.innerWidth, window.innerHeight) <= MAX_WIDTH
-}
-
 export function UiProvider({ children }: { children: ReactNode }) {
-  const { error, setError, clearError } = useError()
-  const [isMobile, setIsMobile] = useState(isPhoneSize)
   const [darkMode, setDarkMode] = useState(false)
-
-  // Measure on load and again whenever the window size changes
-  useEffect(() => {
-    const checkIsMobile = () => setIsMobile(isPhoneSize())
-
-    checkIsMobile()
-    window.addEventListener('resize', checkIsMobile)
-    return () => window.removeEventListener('resize', checkIsMobile)
-  }, [])
-
-  // Show error message if the screen is smaller than the maximum width
-  useEffect(() => {
-    if (!isMobile) {
-      setError(ERROR_MESSAGE)
-      return
-    }
-    if (error === ERROR_MESSAGE) clearError()
-  }, [isMobile, error, setError, clearError])
 
   // Toggle the dark mode
   const toggleDarkMode = useCallback(() => {
@@ -50,8 +24,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
   // Return the value
   const value = useMemo(
-    () => ({ isMobile, darkMode, toggleDarkMode }),
-    [isMobile, darkMode, toggleDarkMode],
+    () => ({ darkMode, toggleDarkMode }),
+    [darkMode, toggleDarkMode],
   )
 
   return (

@@ -3,13 +3,16 @@ import { fileURLToPath } from 'node:url';
 import 'dotenv/config';
 
 const CONFIG = {
-  port: process.env.PORT || 3000,
-  mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017',
-  redisUrl: process.env.REDIS_URL || 'redis://127.0.0.1:6379',
+  port: parseInt(process.env.PORT ?? '3000'),
   clientDir: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app/dist'),
 
   // flags
   isProduction: process.env.NODE_ENV === 'production',
+
+  // MongoDB URI
+  mongodbUri: process.env.MONGODB_URI,
+  serverTimeout: parseInt(process.env.SERVER_TIMEOUT ?? '5000'),
+  maxPoolSize: parseInt(process.env.MAX_POOL_SIZE ?? '10'),
 };
 
 export default CONFIG;

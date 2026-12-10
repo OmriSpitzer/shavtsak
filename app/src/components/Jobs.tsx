@@ -1,21 +1,22 @@
-import { faCalendar } from '@fortawesome/free-solid-svg-icons'
+import { faCalendar, faPen, faPlus, faSquareCheck, faTrash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
-  RANKS,
   WEEKDAYS,
   WEEKDAY_LABELS,
   type JobRecord,
+  type MissionRecord,
   type QualificationRecord,
-  type Rank,
+  type RankRecord,
   type Weekday,
 } from '@shared/systemTypes.tsx'
-import { Button } from '../components/ButtonComponent.tsx'
-import { JobCard } from '../components/cards/JobCard.tsx'
-import { PopupComponent } from '../components/PopupComponent.tsx'
-import { TimeSwipe } from '../components/TimeSwipe.tsx'
-import { useUser } from '../contexts/userContext.tsx'
-import { createJob, deleteJob, listJobs, listQualifications, updateJob } from '../../services/jobService.tsx'
+import { getFairnessTable } from '../../services/scheduleService.tsx'
+import { useBarActions, type BarAction } from './ActionBar.tsx'
+import { Button } from './ButtonComponent.tsx'
+import { JobCard } from './cards/JobCard.tsx'
+import { PopupComponent } from './PopupComponent.tsx'
+import { TimeSwipe } from './TimeSwipe.tsx'
+import { createJob, deleteJob, listJobs, listQualifications, listRanks, updateJob } from '../../services/jobService.tsx'
 
 const fieldClass = 'rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-base text-emerald-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100'
 
@@ -63,38 +64,52 @@ function DateField({
   )
 }
 
-export function JobsPage() {
-  const { user } = useUser()
-  const [jobs, setJobs] = useState<JobRecord[] | null>(null)
+export function Jobs() {
+  const [jobs, setJobs] = useState<MissionRecord[] | null>(null)
+  const [roles, setRoles] = useState<JobRecord[]>([])
+  const [ranks, setRanks] = useState<RankRecord[]>([])
   const [catalog, setCatalog] = useState<QualificationRecord[]>([])
   const [message, setMessage] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
-  const [editing, setEditing] = useState<JobRecord | 'new' | null>(null)
-  const [removing, setRemoving] = useState<JobRecord | null>(null)
+  const [editing, setEditing] = useState<MissionRecord | 'new' | null>(null)
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  const [infoId, setInfoId] = useState<string | null>(null)
+  const [deleteStep, setDeleteStep] = useState<0 | 1>(0)
   const [pending, setPending] = useState(false)
+  const [notice, setNotice] = useState<{ text: string, tone: 'ok' | 'error' } | null>(null)
   const [name, setName] = useState('')
+  const [jobId, setJobId] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [weekdays, setWeekdays] = useState<Weekday[]>([...WEEKDAYS])
   const [requiredMembers, setRequiredMembers] = useState('1')
   const [startHour, setStartHour] = useState('08:00')
   const [endHour, setEndHour] = useState('16:00')
-  const [minRank, setMinRank] = useState<Rank>('חייל')
-  const [maxRank, setMaxRank] = useState<Rank>('מ״פ')
+  const [minRank, setMinRank] = useState('')
+  const [maxRank, setMaxRank] = useState('')
   const [qualifications, setQualifications] = useState<string[]>([])
   const [requireBreak, setRequireBreak] = useState(true)
 
   const load = useCallback(async () => {
-    if (!user || (user.type !== 2 && user.type !== 3)) return
     try {
-      const [nextJobs, nextCatalog] = await Promise.all([listJobs(user), listQualifications(user)])
+      const [nextJobs, nextCatalog, nextRanks, nextRoles] = await Promise.all([
+        listJobs(),
+        listQualifications(),
+        listRanks(),
+        getFairnessTable().then((table) => table.jobs).catch(() => [] as JobRecord[]),
+      ])
       setJobs(nextJobs)
       setCatalog(nextCatalog)
+      setRanks(nextRanks)
+      setRoles(nextRoles)
+      setMinRank((current) => current || nextRanks[0]?.name || '')
+      setMaxRank((current) => current || nextRanks[nextRanks.length - 1]?.name || nextRanks[0]?.name || '')
       setMessage(null)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'טעינת המשימות נכשלה')
     }
-  }, [user])
+  }, [])
 
   useEffect(() => {
     void load()
@@ -102,27 +117,35 @@ export function JobsPage() {
 
   const resetForm = () => {
     setName('')
+    setJobId('')
     setStartDate('')
     setEndDate('')
     setWeekdays([...WEEKDAYS])
     setRequiredMembers('1')
     setStartHour('08:00')
     setEndHour('16:00')
-    setMinRank('חייל')
-    setMaxRank('מ״פ')
+    setMinRank(ranks[0]?.name || '')
+    setMaxRank(ranks[ranks.length - 1]?.name || ranks[0]?.name || '')
     setQualifications([])
     setRequireBreak(true)
     setFormError(null)
   }
 
+  const rankOrder = (name: string): number => {
+    const found = ranks.find((rank) => rank.name === name)
+    return found ? found.rankId : Number.POSITIVE_INFINITY
+  }
+
   const openCreate = () => {
     resetForm()
-    setRemoving(null)
+    setNotice(null)
+    setDeleteStep(0)
     setEditing('new')
   }
 
-  const openEdit = (job: JobRecord) => {
+  const openEdit = (job: MissionRecord) => {
     setName(job.name)
+    setJobId(job.jobId)
     setStartDate(job.startDate)
     setEndDate(job.endDate)
     setWeekdays(WEEKDAYS.filter((day) => job.weekdays.includes(day)))
@@ -134,8 +157,25 @@ export function JobsPage() {
     setQualifications([...job.qualifications])
     setRequireBreak(job.requireBreak)
     setFormError(null)
-    setRemoving(null)
+    setNotice(null)
+    setDeleteStep(0)
     setEditing(job)
+  }
+
+  const choose = (id: string) => {
+    setNotice(null)
+    setDeleteStep(0)
+    setInfoId((current) => current === id ? null : id)
+    if (selecting) {
+      const next = new Set(selected)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      if (editing && editing !== 'new' && (next.size !== 1 || !next.has(editing.id))) setEditing(null)
+      setSelected(next)
+      return
+    }
+    if (editing && editing !== 'new' && editing.id !== id) setEditing(null)
+    setSelected(new Set([id]))
   }
 
   const toggleWeekday = (day: Weekday) => {
@@ -154,9 +194,13 @@ export function JobsPage() {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!user || !editing) return
+    if (!editing) return
     if (name.trim() === '') {
       setFormError('שם חסר')
+      return
+    }
+    if (jobId.trim() === '') {
+      setFormError('תפקיד חסר')
       return
     }
     if (startDate === '' || endDate === '') {
@@ -176,12 +220,13 @@ export function JobsPage() {
       setFormError('מספר הנדרשים אינו תקין')
       return
     }
-    if (RANKS.indexOf(minRank) > RANKS.indexOf(maxRank)) {
+    if (rankOrder(minRank) > rankOrder(maxRank)) {
       setFormError('הדרגה המזערית גבוהה מהמרבית')
       return
     }
     const payload = {
       name: name.trim(),
+      jobId: jobId.trim(),
       startDate,
       endDate,
       weekdays: WEEKDAYS.filter((day) => weekdays.includes(day)),
@@ -196,8 +241,8 @@ export function JobsPage() {
     setPending(true)
     setFormError(null)
     try {
-      if (editing === 'new') await createJob(user, payload)
-      else await updateJob(user, editing.id, payload)
+      if (editing === 'new') await createJob(payload)
+      else await updateJob(editing.id, payload)
       setEditing(null)
       resetForm()
       await load()
@@ -209,23 +254,104 @@ export function JobsPage() {
   }
 
   const confirmDelete = async () => {
-    if (!user || !removing || pending) return
+    if (pending || selected.size === 0) return
+    const ids = (jobs ?? []).filter((job) => selected.has(job.id)).map((job) => job.id)
+    if (ids.length === 0) return
     setPending(true)
-    setFormError(null)
+    setNotice(null)
+    const removed: string[] = []
     try {
-      await deleteJob(user, removing.id)
-      setRemoving(null)
-      await load()
+      for (const id of ids) {
+        await deleteJob(id)
+        removed.push(id)
+      }
+      setDeleteStep(0)
+      setSelecting(false)
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'מחיקת המשימה נכשלה')
+      setNotice({ text: error instanceof Error ? error.message : 'המחיקה נכשלה', tone: 'error' })
     } finally {
+      setSelected((current) => {
+        const next = new Set(current)
+        for (const id of removed) next.delete(id)
+        return next
+      })
+      setInfoId((current) => current && removed.includes(current) ? null : current)
+      if (editing !== null && editing !== 'new' && removed.includes(editing.id)) {
+        setEditing(null)
+        resetForm()
+      }
       setPending(false)
+      if (removed.length > 0) await load()
     }
   }
 
-  if (!user || (user.type !== 2 && user.type !== 3)) {
-    return <p className="m-0 text-sm font-medium text-red-700">אין הרשאה לנהל משימות</p>
-  }
+  const deleteQuestion = selected.size === 1 ? 'למחוק משימה אחת?' : `למחוק ${selected.size} משימות?`
+  const chosen = jobs?.find((job) => selected.has(job.id))
+  const editingMission = editing !== null && editing !== 'new'
+  const actions: BarAction[] = [
+    {
+      key: 'add',
+      label: 'הוספה',
+      icon: faPlus,
+      tone: 'primary',
+      disabled: pending,
+      pressed: editing === 'new',
+      onClick: openCreate,
+    },
+    {
+      key: 'select',
+      label: 'בחירה',
+      icon: faSquareCheck,
+      tone: 'primary',
+      disabled: pending,
+      pressed: selecting,
+      onClick: () => {
+        setNotice(null)
+        setDeleteStep(0)
+        setSelecting((current) => !current)
+      },
+    },
+    {
+      key: 'edit',
+      label: 'עדכון',
+      icon: faPen,
+      tone: editingMission || selected.size === 1 ? 'primary' : 'muted',
+      disabled: pending || selected.size !== 1,
+      pressed: editingMission,
+      onClick: () => {
+        if (!chosen || selected.size !== 1) return
+        openEdit(chosen)
+      },
+    },
+    {
+      key: 'delete',
+      label: pending && deleteStep > 0 ? 'מוחק...' : 'מחיקה',
+      icon: faTrash,
+      tone: 'danger',
+      disabled: selected.size === 0 || pending,
+      pressed: deleteStep > 0,
+      onClick: () => {
+        setNotice(null)
+        setDeleteStep(1)
+      },
+    },
+  ]
+  const barNotice = (
+    <>
+      {deleteStep === 1 && selected.size > 0 && (
+        <div className="mb-2 flex flex-col gap-1 px-2 text-center">
+          <p className="m-0 text-[11px] text-emerald-900">{deleteQuestion}</p>
+          <div className="flex gap-2">
+            <button type="button" disabled={pending} onClick={() => { void confirmDelete() }} className="flex-1 rounded-xl bg-red-600 px-2 py-1.5 text-xs font-medium text-white disabled:opacity-50">{pending ? 'מוחק...' : 'אישור מחיקה'}</button>
+            <button type="button" disabled={pending} onClick={() => setDeleteStep(0)} className="flex-1 rounded-xl bg-stone-200 px-2 py-1.5 text-xs font-medium text-stone-700 disabled:opacity-50">ביטול</button>
+          </div>
+        </div>
+      )}
+      {notice && <p className={`m-0 mb-2 px-2 text-center text-[11px] font-medium ${notice.tone === 'error' ? 'text-red-700' : 'text-emerald-800'}`}>{notice.text}</p>}
+    </>
+  )
+  useBarActions(jobs ? actions : [], barNotice, `${pending}-${editing === 'new'}-${editing !== null}-${deleteStep}-${selecting}-${selected.size}-${notice?.text ?? ''}`)
+
   if (!jobs) {
     return <p className="m-0 text-sm text-emerald-800">{message ?? 'טוען משימות...'}</p>
   }
@@ -237,16 +363,20 @@ export function JobsPage() {
       {jobs.length === 0 ? (
         <p className="m-0 text-sm text-emerald-800">אין משימות</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid grid-cols-2 items-start gap-3">
           {jobs.map((job) => (
-            <JobCard key={job.id} job={job} onEdit={() => openEdit(job)} onDelete={() => { setEditing(null); setFormError(null); setRemoving(job) }} />
+            <JobCard
+              key={job.id}
+              job={job}
+              roleName={roles.find((role) => role.id === job.jobId)?.name ?? ''}
+              selected={selected.has(job.id)}
+              open={infoId === job.id}
+              onSelect={() => choose(job.id)}
+            />
           ))}
         </ul>
       )}
       </div>
-      <Button type="button" className="shrink-0" onClick={openCreate}>
-        הוספה
-      </Button>
       {editing && (
         <PopupComponent title={editing === 'new' ? 'הוספה' : 'עדכון'} onClose={() => { if (pending) return; setFormError(null); setEditing(null) }}>
         <form onSubmit={submit} className="flex flex-col gap-3">
@@ -254,6 +384,13 @@ export function JobsPage() {
           <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
             שם
             <input className={fieldClass} value={name} onChange={(event) => setName(event.target.value)} disabled={pending} />
+          </label>
+          <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
+            תפקיד
+            <select className={fieldClass} value={jobId} onChange={(event) => setJobId(event.target.value)} disabled={pending}>
+              <option value="">בחירה</option>
+              {roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+            </select>
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
@@ -301,14 +438,14 @@ export function JobsPage() {
           </div>
           <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
             דרגה מזערית
-            <select className={fieldClass} value={minRank} onChange={(event) => setMinRank(event.target.value as Rank)} disabled={pending}>
-              {RANKS.map((rank) => <option key={rank} value={rank}>{rank}</option>)}
+            <select className={fieldClass} value={minRank} onChange={(event) => setMinRank(event.target.value)} disabled={pending}>
+              {ranks.map((rank) => <option key={rank.id} value={rank.name}>{rank.name}</option>)}
             </select>
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
             דרגה מרבית
-            <select className={fieldClass} value={maxRank} onChange={(event) => setMaxRank(event.target.value as Rank)} disabled={pending}>
-              {RANKS.map((rank) => <option key={rank} value={rank}>{rank}</option>)}
+            <select className={fieldClass} value={maxRank} onChange={(event) => setMaxRank(event.target.value)} disabled={pending}>
+              {ranks.map((rank) => <option key={rank.id} value={rank.name}>{rank.name}</option>)}
             </select>
           </label>
           <fieldset className="flex flex-col gap-2 border-0 p-0">
@@ -350,23 +487,6 @@ export function JobsPage() {
             {pending ? 'שומר...' : 'שמירה'}
           </Button>
         </form>
-        </PopupComponent>
-      )}
-      {removing && (
-        <PopupComponent title="מחיקה" onClose={() => { if (pending) return; setFormError(null); setRemoving(null) }}>
-          <div className="flex flex-col gap-3">
-            <h2 className="m-0 text-base font-semibold text-emerald-950">מחיקה</h2>
-            <p className="m-0 text-sm text-emerald-900">למחוק את {removing.name}?</p>
-            {formError && <p className="m-0 text-xs font-medium text-red-700">{formError}</p>}
-            <div className="flex gap-2">
-              <Button type="button" variant="danger" className="flex-1" disabled={pending} onClick={() => { void confirmDelete() }}>
-                {pending ? 'מוחק...' : 'מחיקה'}
-              </Button>
-              <Button type="button" variant="muted" className="flex-1" disabled={pending} onClick={() => { setFormError(null); setRemoving(null) }}>
-                ביטול
-              </Button>
-            </div>
-          </div>
         </PopupComponent>
       )}
     </div>

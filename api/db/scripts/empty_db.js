@@ -2,16 +2,18 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import mongoose from 'mongoose';
 import CONFIG from '../../config.js';
+import { alignSchemaIndexes } from './run_seed.js';
 
 export async function emptyDatabase() {
   const database = mongoose.connection.db;
   if (!database) throw new Error('MongoDB is not connected');
   const collections = await database.listCollections().toArray();
   for (const collection of collections) {
-    if (collection.name.startsWith('system.')) continue;
+    if (collection.name.startsWith('system.') || collection.name === 'assignments') continue;
     const result = await database.collection(collection.name).deleteMany({});
     console.log(`${collection.name}: ${result.deletedCount}`);
   }
+  await alignSchemaIndexes();
 }
 
 function isDirectRun() {

@@ -1,22 +1,21 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.tsx'
+import { router } from './App.tsx'
+import { RouterProvider } from 'react-router'
 
 import {
-  ErrorProvider, LoadProvider, UiProvider, UserProvider,
+  ErrorProvider, LoadProvider, UiProvider,
 } from './contexts/index.js'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorProvider>
-      <UserProvider>
         <UiProvider>
           <LoadProvider>
-            <App />
+            <RouterProvider router={router} />
           </LoadProvider>
         </UiProvider>
-      </UserProvider>
     </ErrorProvider>
   </StrictMode>,
 )

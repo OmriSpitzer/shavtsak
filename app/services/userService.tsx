@@ -1,49 +1,34 @@
-import { type UserData, type UserType } from '@shared/systemTypes.tsx'
+import { type DirectoryUser, type StatusImportResult, type UserDirectory, type UserImportResult, type UserUpdate } from '@shared/systemTypes.tsx'
 import { request } from './api.ts'
 
-function authHeaders(user: UserData): HeadersInit {
-  return {
-    uId: user.uId,
-    authenticationId: user.authenticationId,
-  }
+export type UserDraft = UserUpdate
+
+// List all users. No sign-in is required.
+export const listUsers = (): Promise<UserDirectory> => {
+  return request<UserDirectory>('/users')
 }
 
-export function listUsers(user: UserData): Promise<UserData[]> {
-  return request<UserData[]>('/users', { headers: authHeaders(user) })
+// Import users from import_users. A v marks a job the person holds.
+export const importUsers = (rows: readonly (readonly unknown[])[]): Promise<UserImportResult> => {
+  return request<UserImportResult>('/users/import', { method: 'POST', body: JSON.stringify({ rows }) })
 }
 
-export function updateUser(user: UserData, uId: string, update: { name: string, type: UserType }): Promise<void> {
-  return request<void>(`/users/${encodeURIComponent(uId)}`, {
-    method: 'PUT',
-    headers: authHeaders(user),
-    body: JSON.stringify(update),
-  })
+// Import דוח 1: statuses from an Excel sheet
+export const importStatuses = (rows: readonly (readonly unknown[])[]): Promise<StatusImportResult> => {
+  return request<StatusImportResult>('/users/statuses', { method: 'POST', body: JSON.stringify({ rows }) })
 }
 
-export function deleteUser(user: UserData, uId: string): Promise<void> {
-  return request<void>(`/users/${encodeURIComponent(uId)}`, {
-    method: 'DELETE',
-    headers: authHeaders(user),
-  })
+// Create a user
+export const createUser = (draft: UserDraft): Promise<DirectoryUser> => {
+  return request<DirectoryUser>('/users', { method: 'POST', body: JSON.stringify(draft) })
 }
 
-// Logout the user
-export function logoutUser(authenticationId: string) {
-  const authId = authenticationId.trim()
-  if (!authId) return
-  void request<void>(`/users/logout/${encodeURIComponent(authId)}`, {
-    method: 'DELETE',
-  }).catch(() => {})
+// Update a user by name
+export const updateUser = (name: string, update: UserUpdate): Promise<DirectoryUser> => {
+  return request<DirectoryUser>(`/users/${encodeURIComponent(name)}`, { method: 'PUT', body: JSON.stringify(update) })
 }
 
-// Login the user
-export const loginUser = async (id: string): Promise<UserData | null> => {
-  try {
-    return await request<UserData>('/users/login', {
-      method: 'POST',
-      body: JSON.stringify({ id }),
-    })
-  } catch {
-    return null
-  }
+// Delete a user by name
+export const deleteUser = (name: string): Promise<void> => {
+  return request<void>(`/users/${encodeURIComponent(name)}`, { method: 'DELETE' })
 }

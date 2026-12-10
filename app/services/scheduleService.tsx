@@ -1,64 +1,49 @@
-import { type ScheduleData, type UserData } from '@shared/systemTypes.tsx'
+import { type FairnessTable, type ScheduleData } from '@shared/systemTypes.tsx'
 import { request } from './api.ts'
 
-function authHeaders(user: UserData): HeadersInit {
-  return {
-    uId: user.uId,
-    authenticationId: user.authenticationId,
-  }
+
+// Fairness table. One row per person, one count per job.
+export const getFairnessTable = (): Promise<FairnessTable> => {
+  return request<FairnessTable>('/schedule/fairness')
 }
 
-// Get the schedule 
-export async function getSchedule(): Promise<ScheduleData | null> {
-  try {
-    return await request<ScheduleData>('/schedule')
-  } catch {
-    return null
-  }
+// Get the schedule. No sign-in is required.
+export const getSchedule = (): Promise<ScheduleData> => {
+  return request<ScheduleData>('/schedule')
 }
 
-// Update the schedule
-export async function updateSchedule(data: ScheduleData): Promise<void> {
-  await request<void>('/schedule', {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+// Run the schedule algorithm. day is the earliest day that received a new assignment.
+export const runSchedule = (): Promise<{ assignmentCount: number, day: string | null }> => {
+  return request<{ assignmentCount: number, day: string | null }>('/schedule', { method: 'POST' })
 }
 
-// Run the schedule algorithm
-export function runSchedule(user: UserData): Promise<{ assignmentCount: number }> {
-  return request<{ assignmentCount: number }>('/schedule', {
+export const deleteSchedule = async (): Promise<ScheduleData> => {
+  return request<ScheduleData>('/schedule', { method: 'DELETE' })
+}
+
+export const listBlockedAssignments = async (query: { jobId?: string, day?: string, assignmentId?: string, roster?: boolean }): Promise<{ blocked: string[] }> => {
+  const params = new URLSearchParams()
+  if (query.jobId) params.set('jobId', query.jobId)
+  if (query.day) params.set('day', query.day)
+  if (query.assignmentId) params.set('assignmentId', query.assignmentId)
+  if (query.roster) params.set('roster', '1')
+  return request<{ blocked: string[] }>(`/schedule/eligibility?${params.toString()}`)
+}
+
+export const createAssignment = async (jobId: string, day: string, memberId: string): Promise<ScheduleData> => {
+  return request<ScheduleData>(`/schedule/assignment/${encodeURIComponent(jobId)}`, {
     method: 'POST',
-    headers: authHeaders(user),
+    body: JSON.stringify({ day, memberId }),
   })
 }
 
-export function deleteSchedule(user: UserData): Promise<void> {
-  return request<void>('/schedule', {
-    method: 'DELETE',
-    headers: authHeaders(user),
-  })
-}
-
-export function createAssignment(user: UserData, jobId: string, day: string, memberId: string): Promise<ScheduleData> {
-  return request<ScheduleData>('/schedule/assignments', {
-    method: 'POST',
-    headers: authHeaders(user),
-    body: JSON.stringify({ jobId, day, memberId }),
-  })
-}
-
-export function changeAssignment(user: UserData, id: string, memberId: string): Promise<ScheduleData> {
-  return request<ScheduleData>(`/schedule/assignments/${encodeURIComponent(id)}`, {
+export const changeAssignment = async (id: string, memberId: string): Promise<ScheduleData> => {
+  return request<ScheduleData>(`/schedule/assignment/${encodeURIComponent(id)}`, {
     method: 'PATCH',
-    headers: authHeaders(user),
     body: JSON.stringify({ memberId }),
   })
 }
 
-export function deleteAssignment(user: UserData, id: string): Promise<ScheduleData> {
-  return request<ScheduleData>(`/schedule/assignments/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    headers: authHeaders(user),
-  })
+export const deleteAssignment = async (id: string): Promise<ScheduleData> => {
+  return request<ScheduleData>(`/schedule/assignment/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

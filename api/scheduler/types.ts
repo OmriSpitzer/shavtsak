@@ -1,10 +1,11 @@
-import type { DayStatus, EligibilitySnapshot, UserType } from '../../shared/systemTypes.tsx';
+import type { EligibilitySnapshot } from '../../shared/systemTypes.tsx';
+
+export type PresenceStatus = 'home' | 'miluim' | 'go' | 'return'
 
 export type SchedulerInput = {
     users: SchedulerUser[]
     jobs: SchedulerJob[]
     ranks: SchedulerRank[]
-    window: ScheduleWindow | null
     doneAssignments: SchedulerAssignment[]
   };
   
@@ -21,19 +22,22 @@ export type ScheduleWindow = {
 };
 
 export type SchedulerUser = {
-  uId: string
-  mId: string
   name: string
-  type: UserType
   rank: string | null
   qualifications: string[]
-  days: Record<string, DayStatus>
-  home: { start: string; end: string }[]
+  statusTimestamp: Date | string | null
+  status: PresenceStatus
+  statusHours: number
+  statusTomorrow: PresenceStatus
+  statusTomorrowHours: number
+  statusDayAfterTomorrow: PresenceStatus
+  statusDayAfterTomorrowHours: number
 };
 
 export type SchedulerJob = {
   id: string
   name: string
+  fairnessJobId: string
   days: string[]
   requiredMembers: number
   startHour: string
@@ -69,6 +73,7 @@ export type ScheduledAssignment = {
 export type StoredJob = {
   _id: unknown
   name: string
+  jobId?: string
   startDate?: string
   endDate?: string
   weekdays?: number[]
@@ -79,25 +84,28 @@ export type StoredJob = {
   maxRank: string
   qualifications?: string[]
   requireBreak?: boolean
+  requiredMembers?: number
 };
 
 export type StoredUser = {
-  u_id: string
-  m_id: string
   name: string
-  type: UserType
   rank: string | null
   qualifications?: string[]
-  days?: unknown
-  home?: { start: Date | string, end: Date | string }[]
+  status?: string
+  status_hours?: number
+  status_timestamp?: Date | string | null
+  status_tomorrow?: string
+  status_tomorrow_hours?: number
+  status_day_after_tomorrow?: string
+  status_day_after_tomorrow_hours?: number
 };
 
 export type StoredAssignment = {
   _id: unknown
   memberId: string
   jobId: string
-  day: string
-  slot: number
+  day?: string
+  timestamp?: Date | string
 };
 
 export type EditContext = {
@@ -105,6 +113,4 @@ export type EditContext = {
   users: StoredUser[]
   assignments: StoredAssignment[]
   rankIds: Map<string, number>
-  window: ScheduleWindow | null
-  periodDays: string[]
 };

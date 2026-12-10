@@ -1,93 +1,84 @@
 # Architecture
 
-Shavtsak (שבצ״ק) is a Hebrew, right-to-left military job scheduler for one unit. It runs on a phone. A type 2 or type 3 user defines jobs for selected weekdays between a start date and an end date. The scheduler fills those jobs with all types of members whose rank, qualifications, and home or miluim status allow it. Fairness comes first: job counts stay as close to the mean as possible. A weight breaks ties. Every user can see their own impact.
+Shavtsak (שבצ״ק) is a Hebrew, right-to-left scheduler for one unit. It runs in a browser on any screen size. One kind of user operates it, so the app has no login and no logout. The people who are scheduled are the people created in ניהול משתמשים. A schedule run fills the next day from today's schedule, then writes טבלת צדק (the fairness table). That table has one row for every person in ניהול משתמשים. Fairness comes first: job counts stay as close to the mean as possible. When those gaps match, the rest gap closest to eight hours wins. A weight breaks the remaining ties.
 
-This document is the target shape. The application is not built yet.
+This document is the target shape. The running app still follows the previous model until that code changes.
 
 ## Stack
 
 | Layer | Choice | Role |
 | --- | --- | --- |
-| UI | React, Vite, TypeScript, Tailwind | Mobile Hebrew UI. Three contexts hold session, screen state, and loaded data |
-| API | Node.js, TypeScript | Entry, one payload, logged saves and requests, scheduling |
-| Primary store | MongoDB | Users, jobs, assignments, action log |
-| Fast store | Redis | Session, rotating authentication id, published schedule, schedule lock |
+| UI | React, Vite, TypeScript, Tailwind | Hebrew UI on any screen size. Contexts hold screen state and loaded data. There is no signed-in user |
+| API | Node.js, TypeScript | One payload, saves and requests, next-day scheduling, the fairness table |
+| Primary store | MongoDB | People, jobs, assignments, the fairness table |
 
 Shared TypeScript types and the pure eligibility check are imported by the client and the server.
 
 ```
 shavtsak/
-  app/             React + Vite + Tailwind. contexts: user, ui, interface, error, load
+  app/             React + Vite + Tailwind. contexts: ui, interface, error, load
   server/          Node.js HTTP API
   shared/          Types and pure eligibility. No database access
   docs/            Architecture, agent rules, changelog
 ```
 
-The client talks only to the API. The server is the only process that uses MongoDB or Redis.
+The client talks only to the API. The server is the only process that uses MongoDB.
 
 ```
-Phone browser (Hebrew, RTL)
-    │  one payload at entry, then small logged writes
+Browser (Hebrew, RTL)
+    │  one payload at open, then small writes
     ▼
 Node.js API
-    ├── MongoDB    users, jobs, assignments, action log
-    └── Redis      session, authentication id, schedule cache, lock
+    └── MongoDB    people, jobs, assignments, fairness table
 ```
 
 ## Weak network
 
-Wi-Fi at the unit may be slow or may drop. The client asks for everything that user needs once, at entry. Until that payload arrives, the only screen is a loader. There is no partial board.
+Wi-Fi at the unit may be slow or may drop. The client asks for the unit payload once, when the app opens. Until that payload arrives, the only screen is a loader. There is no partial board.
 
 - The payload is stored on the device. If a later request fails, the last payload stays on screen.
-- A failed entry stays on the loader with a Hebrew retry.
-- A save or a schedule request sends only that change, includes the current authentication id, and is safe to retry. The screen shows waiting or failure in Hebrew.
+- A failed open stays on the loader with a Hebrew retry.
+- A save or a schedule request sends only that change and is safe to retry. The screen shows waiting or failure in Hebrew.
 - Hashed static files stay in the browser cache.
-- Reads happen at entry and when the user retries. The app has no polling and no live socket.
-- Choosing a member uses the shared eligibility check on the device.
+- Reads happen at open and when the user retries. The app has no polling and no live socket.
+- Choosing a person uses the shared eligibility check on the device.
 
 ## Users
 
-Entry is the first page. The person submits either `u_id` or `m_id`. A match opens a session and returns the payload for that user type. Ranks are separate from these types.
+The app has one kind of user. There is no login page, no logout, and no type 1, type 2, or type 3. Every management action is available. The people who appear on the schedule and on טבלת צדק are the people created in ניהול משתמשים.
 
-| Type | Can                                                                                                                                                        |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | Change their own settings. View the schedule and their schedule                                                                                            |
-| 2    | Everything type 1 can do. File a schedule change. Manage type 1 users, including home or miluim, rank, and qualifications. Import users from Excel. Create the transition-hours option |
-| 3    | Everything type 2 can do. Approve a type 1 user as type 2, or remove that approval so they return to type 1                                                |
-
-Type 1 settings do not change rank, status, qualifications, or type. Type 2 and type 3 set those. Type 1, type 2, and type 3 users are placed on jobs. Type 2 can update and delete a type 1 user. Type 2 cannot update or delete a type 2 user. Type 3 can update and delete every user, and cannot delete the signed-in user.
-
-A viewport whose shorter side is above 720px sets one Hebrew sentence on `errorContext`, "האפליקציה זמינה למשתמשים בנייד בלבד". `ErrorPage` is the only screen, and the scheduler does not open. Phone portrait and phone landscape stay available and show the login page.
-
-## Authentication and log
-
-After entry, the server issues an authentication id and rotates it on a fixed interval. Redis keeps the current id and the previous id, so a slow retry still matches.
-
-Every save and every schedule request is appended to the MongoDB action log with that id. The server applies the change only when the id matches the current or previous id for the session. The log row is kept. It is not edited.
+Any screen size opens the app. A wide viewport does not set an error and does not replace the shell. Phone and desktop both show the management shell.
 
 ## Domain
 
-### User
+### Person
+
+Created and edited in ניהול משתמשים. Each person is scheduled and has one row on טבלת צדק.
 
 - Hebrew name
-- `u_id` and `m_id`, both unique
-- Type 1, 2, or 3
+- `name`, unique
 - Rank
 - Achieved qualifications
-- For each day in the period, a status of home (בית) or miluim (מילואים), set by type 2 or 3
-- Home stretches, each with a start date and an end date. The algorithm uses these dates for home.
+- For each day in the period, a status of home (בית) or miluim (מילואים)
 
-Seed data and Excel samples are fictional.
+Seed data and Excel samples are fictional. A person has no type.
 
 ### Rank
 
-Catalog order, low to high: חייל, מ״כ, סמל, מ״מ, רס״פ, מ״פ, סמ״פ, סמג״ד, מג״ד. A job's minimum and maximum use this order. Scheduling compares the catalog rank id, and more than one name can share that id. Screens show the Hebrew name.
+Catalog order, low to high: חייל, מפקד, סמל, מ״מ, רס״פ, מ״פ, סמ״פ, סמג״ד, מג״ד. A job's minimum and maximum use this order. Scheduling compares the catalog rank id, and more than one name can share that id. Screens show the Hebrew name. Each rank stores a color, and ניהול משתמשים paints the rank with that color.
 
 ### Job
 
-Created by type 2 or type 3. A job runs on the selected weekdays between a start date and an end date. Each matching day is scheduled on its own, and each slot on that day is handled by a member. A shift may finish the next day when the end hour is at or before the start hour.
+An individual job counted on טבלת צדק. A mission stores that job's id. Seed names include שמירה and מטבח.
 
 - Hebrew name
+
+### Mission
+
+A mission runs on the selected weekdays between a start date and an end date. A schedule run fills only the next day. Each slot on that day is handled by one person. A shift may finish the next day when the end hour is at or before the start hour.
+
+- Hebrew name
+- Job id
 - Start date and end date
 - Weekdays, any of Sunday through Saturday
 - Required number of members that day
@@ -99,36 +90,45 @@ Created by type 2 or type 3. A job runs on the selected weekdays between a start
 
 All of these are required. The shared function and the server use the same check.
 
-- The person is in the system.
+- The person is in ניהול משתמשים.
 - Their rank is between the job's minimum and maximum, inclusive.
 - Every required qualification is one they have achieved. A job with no qualifications skips this check.
 - Their status on that day is miluim, except the home day immediately after a miluim day. Any other home day is not assigned. The first day of the period has no previous day, so a home day then is not assigned.
 - On the first miluim day after a home day, the job starts at or after the miluim minimum work time. On the home day after a miluim day, the job ends at or before the home maximum work time. Both values are clock times, not dates. A job that crosses either time is refused. With no option saved, the first miluim day has no minimum work time and every home day is refused.
-- The job's day is inside the schedule start date and end date, and inside that user's home stretch when the day is home.
+- The job's day is inside the schedule start date and end date.
 - They are not already on another job that overlaps that day and time.
 
 ### Transition hours
 
-Created by type 2 or type 3. One record for the unit. The algorithm uses it as the schedule window.
+One record for the unit. The algorithm uses it as the schedule window.
 
 - Start date and end date of the schedule.
-- Home maximum work time. A clock time, not a date. On a member's home day after a miluim day, the member is not assigned after this time. Slots that end at or before that time may be filled. Later home days stay empty.
-- Miluim minimum work time. A clock time, not a date. On a member's first miluim day after a home day, the member is not assigned before this time.
+- Home maximum work time. A clock time, not a date. On a person's home day after a miluim day, the person is not assigned after this time. Slots that end at or before that time may be filled. Later home days stay empty.
+- Miluim minimum work time. A clock time, not a date. On a person's first miluim day after a home day, the person is not assigned before this time.
 
-The previous day is the previous day in the period. These times apply to every member.
+The previous day is the previous day in the period. These times apply to every person.
+
+### Fairness table
+
+טבלת צדק has one row for every person created in ניהול משתמשים, including a person with no assignment. ניהול צדק is the screen for that table.
+
+Each row is one person. Each column is one job. The cell counts assignments whose mission stores that job's id. A person or job with none stays in the table at zero.
 
 ## Schedule
 
-1. Expand each job into slots: one set per selected weekday inside the start and end dates, with the required number of members.
-2. Keep only members who pass eligibility.
-3. Give the slot to the eligible member furthest below the current mean job count.
-4. When two members are equally far from the mean, the higher assignment weight wins. That weight is stored on the assignment and defaults to 1.
-5. When the assignment weight is also equal, Hebrew name order decides, so the same inputs produce the same schedule.
-6. Update the counts and repeat. A slot nobody can fill stays empty.
+A run schedules the next day from today's schedule.
 
-Done assignments stay in place and count toward the mean. The scheduler fills the other slots, then stores those assignments.
+1. Today's assignments stay. They already count on טבלת צדק.
+2. Expand each job that falls on the next day into slots, with the required number of members.
+3. Keep only people who pass eligibility for that day.
+4. Give the slot to the eligible person furthest below the current mean job count.
+5. When two people are equally far from the mean, the person whose gap to the neighboring missions is closest to eight hours wins.
+6. When that rest gap is also equal, the higher assignment weight wins. That weight is stored on the assignment and defaults to 1.
+7. When the assignment weight is also equal, Hebrew name order decides, so the same inputs produce the same schedule.
+8. Update the counts and repeat. A later pass fills a seat that is still empty when a person can take it, including by moving a generated assignment when both seats can end filled. A slot nobody can fill stays empty.
+9. Store the next day's assignments and refresh טבלת צדק for every person in ניהול משתמשים.
 
-The assignment weight does not pull a member ahead of someone further below the mean. Each user sees their own impact: job count, the mean, the assignment weight, and the gap from the mean. Type 2 and type 3 also see that impact for every type 1 user.
+The assignment weight does not pull a person ahead of someone further below the mean.
 
 ## MongoDB
 
@@ -136,55 +136,56 @@ The assignment weight does not pull a member ahead of someone further below the 
 | --- | --- |
 | `militaryRanks` | Hebrew name, English name, numeric `rank_id`. MongoDB assigns the id. Several ranks can share one `rank_id` |
 | `qualifications` | Hebrew name and English name. MongoDB assigns the id. Both names are unique |
-| `users` | Name, `u_id`, `m_id`, type, rank, qualifications, day status, home start and end dates |
-| `jobs` | Start date, end date, weekdays, required members, start hour, end hour, min rank, max rank, qualifications, require break |
+| `users` | Unique name, rank, qualifications, day status |
+| `jobs` | Hebrew name. Fairness counts this. Seed includes שמירה and מטבח |
+| `missions` | Job id, start date, end date, weekdays, required members, start hour, end hour, min rank, max rank, qualifications, require break |
 | `transitionHours` | Schedule start and end dates, home maximum work time, miluim minimum work time |
-| `assignments` | Member, job, day, slot, eligibility snapshot (weight defaults to 1), done |
-| `actionLog` | Saves and requests, with the authentication id |
+| `assignments` | Person, job, day, slot, eligibility snapshot (weight defaults to 1), done |
+| `fairness` | One row per person in `users`: job count, mean, weight, gap from the mean |
 
-Indexes: unique military-rank Hebrew name, unique military-rank English name, unique qualification Hebrew name, unique qualification English name, unique `u_id`, unique `m_id`, unique assignment key of job + day + slot, action log by time.
+Indexes: unique military-rank Hebrew name, unique military-rank English name, unique qualification Hebrew name, unique qualification English name, unique user name, unique assignment key of job + day + slot, unique fairness row per person.
 
 `api/db/scripts/run_seed.js` inserts every JSON file in `api/db/seed`. `api/db/scripts/empty_db.js` deletes the documents in every collection. `api/db/scripts/init_db.js` empties the database, then inserts the seeds.
 
-An assignment is done when a user has it and the current time is at or after its end. A shift whose end hour is at or before its start hour ends the next day. Type 2 and type 3 can add one assignment from a job, change its assignee, or delete it. The job, day, and hours stay in place when the assignee changes. Empty seats are shown in blue.
+ניהול שיבוצים is a gantt that opens on today and tomorrow. Arrows move the window one day back or forward. Time runs left to right. A mission is a bar stretched across its hours, on a grey lane, with a small gap so neighboring missions stay separate. Overlapping missions stack downward. A mission with an assignee is light green. A mission with none is light red. The clicked mission uses a darker shade of that same color. A shift whose end hour is at or before its start hour continues into the next day. Grey lines mark the hours and sit under the bars. A red line marks the current time, and a black line marks midnight. A panel on the right lists the selected day's missions in those same colors, today until another day or mission is chosen. Choosing a mission opens a compact detail row under the name: hours, required members, rank, qualifications, weekdays, break, and assignees.
 
-## Redis
-
-MongoDB is the source of truth. An empty Redis is rebuilt from it.
-
-- Session after entry by `u_id` or `m_id`
-- Current and previous authentication id
-- Cache of the published schedule
-- Lock while a schedule run writes, with a TTL
+An assignment is done when a person has it and the current time is at or after its end. The operator can add assignments from a job, up to the number of people that job needs. שינוי and מחיקה are available once a mission is selected. יצירת שיבוץ runs on the first click. הוספה and שינוי list the people for the job, with the needed count and the selected count at the top. A person who cannot be selected is red and disabled. A click selects a person who can be selected, and a click on a selected person unselects them. Selection stops at the needed count, and the remaining people who could be selected turn grey. הוספה stays inactive until the selected count equals the needed count. Changing assignees leaves the job, day, and hours in place. Empty seats are shown in blue.
 
 ## API
 
 JSON over HTTP. Paths stay English. User-facing text is Hebrew. Errors return a stable code and a Hebrew message.
 
-- Enter with `u_id` or `m_id`, and receive the authentication id plus the payload
-- Type 1 settings
-- Type 2 and 3: users, Excel import, day status, jobs, the transition-hours option, schedule run, schedule request
-- Type 3: approve type 2, or remove that approval
-- Health: API, MongoDB, Redis
+- Open the app and receive the unit payload: people, jobs, today's schedule, the next day's assignments, and טבלת צדק
+- People, Excel import, day status, jobs, the transition-hours option
+- Missions: `POST /api/missions` creates one, `PUT /api/missions/:id` updates one, and `DELETE /api/missions/:id` deletes one and its assignments. ניהול משימות uses these for הוספה, עדכון, and מחיקה
+- Schedule run for the next day, which refreshes טבלת צדק
 
-Excel import reads the first sheet. The header starts with `name`, `u_id`, `m_id`, and `rank`. Every later header cell is one qualification cell, so the header width sets how many qualification values a row can hold. Empty qualification cells are skipped. A new row becomes a type 1 user. A repeated `u_id` or `m_id` updates that user's name, ids, rank, and qualifications, and leaves type, day status, and home stretches as they are. Rank and qualifications must already exist. An imported user is scheduled only after rank and day status exist. Type 2 can import or update type 1 users. Type 3 can import or update every user.
+Excel import reads `import_users.xlsx`. The header starts with חייל and תפקיד. Every later header cell is one job from the jobs catalog. A cell with `v` or `V` means that person holds that job, and those names are stored as their qualifications. Empty job cells are skipped. A new name becomes a person in ניהול משתמשים. A repeated name updates that person's rank and jobs, and leaves day status as it is. Rank and jobs must already exist.
 
 ## App
 
-The app is a mobile Hebrew interface. Direction is `rtl`, language is `he`. The schedule page is a week calendar of the signed-in user's assignments. Choosing a day lists that day's assignments, or אין שיבוצים when that day has none. ניהול שיבוצים uses the same day list under a month calendar.
+The app is a Hebrew interface on any screen size. Direction is `rtl`, language is `he`. There is no login page and no logout. `App` is the shell: the section name on top, the main section and action bar in the middle, and the navigation bar below. The route sets the name and the component in the main section. That component supplies the action bar when it defines actions. The navigation bar has four sections:
 
-Five React contexts own the app state. `userContext`, `uiContext`, and `interfaceContext` load from one stub payload until entry calls the API.
+| Section | Role |
+| --- | --- |
+| ניהול שיבוצים | The schedule. Today's assignments are the baseline. The next day is what the last run filled |
+| ניהול משימות | Jobs the next day is filled from. Cards stay one size. A click selects one mission and shows its days, dates, and staffing in that card. בחירה selects several. עדכון needs one selection, and מחיקה needs any selection, the same rules and order as ניהול משתמשים |
+| ניהול משתמשים | The people who are scheduled. הוספה and עדכון edit name, id, rank, qualifications, and existing day status. מחיקה removes the person and their assignments. ייצוא sits beside the search and downloads every person to משתמשים.xlsx. דוח 1 sits beside it. It is red until every person's status timestamp falls on the server's current day, and green when they do. Choosing it reads a דוח 1 sheet and updates status for people who already exist, then stores that server time. Each card shows today on the left of the header, and tomorrow and the day after to the left of the id. Only today's status has a faint background. Under the search, a small line shows when those statuses were last updated, as day/month hour:minute. Creating a person here adds their row on טבלת צדק |
+| ניהול צדק | טבלת צדק, one row for every person in ניהול משתמשים |
+
+ראשי and השיבוץ שלי are not in the bar. יציאה is not in the bar. The shell opens on ניהול צדק.
+
+Four React contexts own the app state. `uiContext` and `interfaceContext` load from one stub payload until open calls the API.
 
 | Context | Holds |
 | --- | --- |
-| `userContext` | The signed-in user, type, `u_id`, `m_id`, and the current authentication id |
-| `uiContext` | The mobile gate, the loader flag, and which action modal is open |
-| `interfaceContext` | The entry payload: schedule, jobs, and impact. Type 2 and 3 also receive the roster, requests, and the transition-hours option |
+| `uiContext` | The loader flag and which action modal is open |
+| `interfaceContext` | The unit payload: people, jobs, today's schedule, the next day's assignments, and טבלת צדק |
 | `errorContext` | The current error message. When it is set, `ErrorPage` is the only screen |
-| `loadContext` | The entry load. `LoadingPage` is the only screen while the stub payload is on the way, and after a failed entry it keeps the loader with a Hebrew retry |
+| `loadContext` | The open load. `LoadingPage` is the only screen while the stub payload is on the way, and after a failed open it keeps the loader with a Hebrew retry |
 
-The first page is the login page. It asks for `u_id` or `m_id`. After the payload loads, `ראשי` is the main frame and it shows the schedule, with the average, the weight, and the number of activities under the title. Allowed actions sit in a panel on the visual right. The panel starts open. A small black hamburger at its top left closes it and opens it again, and each click turns the icon 90 degrees. Choosing an action shows its stub section on the page, below the title, in a column. An action the user's type cannot perform is absent from the list, and the API still refuses it. A later stub action that fails leaves the last payload on screen. Waiting and failure are Hebrew.
+There is no signed-in user, so nothing gates the shell on a session. Choosing a section shows it on the page. A later action that fails leaves the last payload on screen. Waiting and failure are Hebrew.
 
 ## Out of scope
 
-One unit. No payroll, no attendance, and no real-time updates. No weapons, operational orders, or a native app. No second set of eligibility rules in the UI.
+One unit. No login and no second user type. No personal home and no "my assignment" view. No payroll, no attendance, and no real-time updates. No weapons, operational orders, or a native app. No second set of eligibility rules in the UI.

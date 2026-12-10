@@ -24,7 +24,8 @@
     "noFallthroughCasesInSwitch": true,
 
     "paths": {
-      "@shared/*": ["../shared/*"]
+      "@shared/*": ["../shared/*"],
+      "xlsx": ["./node_modules/xlsx"]
     }
   },
   "include": ["src", "services", "../shared"]

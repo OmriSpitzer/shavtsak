@@ -17,8 +17,6 @@ const InputField = (
             setValue(e.target.value)
             onChange(e.target.value)
           }}
-          dir="ltr"
-          inputMode="numeric"
           className="rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-right text-base text-emerald-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
           disabled={disabled}
         />

@@ -1,42 +1,14 @@
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { RANKS, type ApiErrorBody } from '../shared/systemTypes.tsx';
-import { User } from './db/users.ts';
-import { acceptsAuthentication, getSession } from './redis/session.ts';
 import type { SchedulerRank } from './scheduler/types.ts';
+
+// Milliseconds in an hour global constant
+export const MILLISECONDS_IN_AN_HOUR = 60 * 60 * 1000;
 
 // Send an error response
 export function sendError(res: Response, status: number, code: string, message: string): void {
   const body: ApiErrorBody = { code, message };
   res.status(status).json(body);
-}
-
-// Require a signed-in manager (type 2 or 3). Sends the error and returns null otherwise.
-export async function adminAuthentication(req: Request,res: Response): Promise<string | null> {
-  const uId = req.get('uId')?.trim() ?? '';
-  const authenticationId = req.get('authenticationId')?.trim() ?? '';
-
-  // Check if the user is signed in
-  if (!uId || !authenticationId) {
-    sendError(res, 401, 'missing_authentication', 'נדרשת כניסה מחדש');
-    return null;
-  }
-
-  // Check if the session is valid
-  const session = await getSession(uId);
-  if (!session || !acceptsAuthentication(session, authenticationId)) {
-    sendError(res, 401, 'invalid_authentication', 'נדרשת כניסה מחדש');
-    return null;
-  }
-
-  // Check if the user is an admin
-  const stored = await User.findOne({ u_id: session.uId }).lean<{ type: number } | null>();
-  if (!stored || stored.type === 1) {
-    sendError(res, 403, 'forbidden', 'אין הרשאה לנהל משימות');
-    return null;
-  }
-
-  // Return the authentication ID
-  return authenticationId;
 }
 
 // Returns a map of rank names to their levels

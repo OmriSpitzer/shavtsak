@@ -1,26 +1,13 @@
-// User Types
-export type UserType = 1 | 2 | 3
-
-// Type 3 can update or delete every user. Type 2 can update or delete type 1 only.
-export function canManageUser(actorType: UserType, targetType: UserType): boolean {
-    if (actorType === 3) return true
-    if (actorType === 2) return targetType === 1
-    return false
-}
-
-// Type 2 leaves a managed user as type 1. Type 3 can set type 1, 2, or 3.
-export function canAssignType(actorType: UserType, nextType: UserType): boolean {
-    if (actorType === 3) return nextType === 1 || nextType === 2 || nextType === 3
-    if (actorType === 2) return nextType === 1
-    return false
-}
-
 // Catalog names, low to high. Several names share one rank id. Compare this order on a job.
-export const RANKS = ['חייל', 'מ״כ', 'סמל', 'מ״מ', 'רס״פ', 'מ״פ', 'סמ״פ', 'סמג״ד', 'מג״ד'] as const
+export const RANKS = ['חייל', 'מפקד', 'סמל', 'מ״מ', 'רס״פ', 'מ״פ', 'סמ״פ', 'סמג״ד', 'מג״ד'] as const
 export type Rank = (typeof RANKS)[number]
 
 // Home or miluim for one day in the period
 export type DayStatus = 'home' | 'miluim'
+
+// Attendance for today, tomorrow, and the day after. Leaving and returning are allowed on each of those days.
+export type TodayStatus = 'home' | 'miluim' | 'go' | 'return'
+export type LaterStatus = TodayStatus
 
 // Error Data
 export type ErrorData = {
@@ -38,28 +25,37 @@ export type ApiErrorBody = {
 // User Data
 export type UserData = {
     name: string
-    type: UserType
-    uId: string
-    mId: string
     authenticationId: string
 }
 
-// Inclusive home dates for one stretch away from miluim.
-export type HomePeriod = {
-    start: string
-    end: string
+// User row on the management list. Rank and qualifications feed the Excel sheet.
+export type DirectoryUser = UserData & {
+    rank: string | null
+    rankColor: string | null
+    qualifications: string[]
+    days: Record<string, DayStatus>
+    status: TodayStatus
+    statusHours: number
+    statusTomorrow: LaterStatus
+    statusTomorrowHours: number
+    statusDayAfter: LaterStatus
+    statusDayAfterHours: number
+    statusTimestamp: string | null
 }
 
-// Stored user. Rank and day status may be missing until a type 2 or 3 sets them.
+// People on ניהול משתמשים, plus whether status timestamps are current on the server.
+export type UserDirectory = {
+    users: DirectoryUser[]
+    statusCurrent: boolean
+    statusUpdatedAt: string | null
+}
+
+// Stored user. Rank and day status may be missing until they are set.
 export type UserRecord = {
     name: string
-    uId: string
-    mId: string
-    type: UserType
     rank: Rank | null
     qualifications: string[]
     days: Record<string, DayStatus>
-    home: HomePeriod[]
 }
 
 export type ManagedAssignment = {
@@ -72,9 +68,6 @@ export type ManagedAssignment = {
 
 export type ManagedUser = {
     name: string
-    uId: string
-    mId: string
-    type: UserType
     rank: Rank | null
     qualifications: string[]
     unitDays: number
@@ -89,13 +82,17 @@ export type DayCounts = {
 
 export type UserUpdate = {
     name: string
-    type: UserType
-    rank: Rank | null
+    rank: string | null
     qualifications: string[]
+    days: Record<string, DayStatus>
 }
 
 export type UserImportResult = {
     created: number
+    updated: number
+}
+
+export type StatusImportResult = {
     updated: number
 }
 
@@ -179,21 +176,37 @@ export type QualificationRecord = {
     english: string
 }
 
-// Job on selected weekdays between a start date and an end date.
-// An end hour at or before the start hour finishes the next day.
+// Individual job counted on טבלת צדק. Several missions can share one job.
 export type JobRecord = {
     id: string
     name: string
+}
+
+// Mission on selected weekdays between a start date and an end date.
+// An end hour at or before the start hour finishes the next day.
+// jobId is the individual job this mission counts as.
+export type MissionRecord = {
+    id: string
+    name: string
+    jobId: string
     startDate: string
     endDate: string
     weekdays: Weekday[]
     requiredMembers: number
     startHour: string
     endHour: string
-    minRank: Rank
-    maxRank: Rank
+    minRank: string
+    maxRank: string
     qualifications: string[]
     requireBreak: boolean
+}
+
+// Military rank row from the catalog.
+export type RankRecord = {
+    id: string
+    name: string
+    rankId: number
+    color: string | null
 }
 
 // Schedule window the algorithm uses. Work times are clock times, not dates.
@@ -228,30 +241,11 @@ export type ScheduleRequest = {
     day: string
 }
 
-export type ActionKind =
-    | 'users'
-    | 'excelImport'
-    | 'dayStatus'
-    | 'jobs'
-    | 'transitionHours'
-    | 'scheduleRequest'
-    | 'scheduleRun'
-    | 'type2Approval'
-
-export type ActionLogRow = {
-    id: string
-    at: string
-    authenticationId: string
-    kind: ActionKind
-    applied: boolean
-    detail: unknown
-}
-
 // One filled job on the shared schedule
 export type ScheduleSlot = {
     id?: string
     jobName: string
-    day: string
+    day: string | Date
     startHour: string
     endHour: string
     jobId?: string
@@ -265,7 +259,7 @@ export type ScheduleSlot = {
 export type ScheduleOpening = {
     jobId?: string
     jobName: string
-    day: string
+    day: string | Date
     startHour: string
     endHour: string
     missing: number
@@ -280,8 +274,16 @@ export type Impact = {
 }
 
 export type UserImpact = Impact & {
-    uId: string
     name: string
+}
+
+// טבלת צדק. counts[i] is how many assignments link this person to jobs[i] through a mission.
+export type FairnessTable = {
+    jobs: { id: string, name: string }[]
+    rows: {
+        name: string
+        counts: number[]
+    }[]
 }
 
 // Shared schedule
@@ -295,6 +297,7 @@ export type ScheduleData = {
 export type EntryPayload = {
     schedule: ScheduleData
     jobs: JobRecord[]
+    missions: MissionRecord[]
     impact: Impact
     impacts: UserImpact[]
     roster?: UserRecord[]
@@ -305,16 +308,4 @@ export type EntryPayload = {
 export type EntryResponse = {
     authenticationId: string
     payload: EntryPayload
-}
-
-// Health state
-export type HealthState = 'ok' | 'error';
-
-// Health check response
-export type HealthResponse = {
-    api: HealthState
-    connections: {
-        mongodb: HealthState
-        redis: HealthState
-    }
 }

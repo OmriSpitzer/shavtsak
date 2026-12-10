@@ -1,10 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { type ErrorData } from '@shared/systemTypes.tsx'
 
-// Constants
-export const MAX_WIDTH = 720
-export const ERROR_MESSAGE = 'האפליקציה זמינה למשתמשים בנייד בלבד'
-
 // Context component
 const ErrorContext = createContext<ErrorData | null>(null)
 
