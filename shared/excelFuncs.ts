@@ -36,7 +36,6 @@ function slotDay(slot: ScheduleSlot): string {
 }
 
 const TIME_BANDS = ['6:00-10:00', '10:00-14:00', '14:00-18:00', '18:00-22:00', '22:00-02:00', '02:00-06:00']
-const COLUMN_TITLES = ['ש"ג', 'מערבית', 'סיור דרומי', 'סיור צפוני', 'כרמל', 'מטבח', 'תורן רס"פ']
 const HEADER_FILLS = [3, 2, 4, 3, 3, 2, 4]
 const GUARD_ROWS: Record<string, number> = {
   'בוקר': 0,
@@ -46,7 +45,10 @@ const GUARD_ROWS: Record<string, number> = {
   'ערב': 3,
   'לילה': 4,
   'עם שחר': 5,
+  'לפנות בוקר': 5,
 }
+
+const clean = (value: string) => value.replace(/['׳]/g, '')
 
 function personName(slot: ScheduleSlot): string {
   return slot.memberName || slot.memberId || ''
@@ -63,7 +65,8 @@ function hourRange(slots: readonly ScheduleSlot[]): string {
 }
 
 function named(slots: readonly ScheduleSlot[], name: string): ScheduleSlot[] {
-  return slots.filter((slot) => slot.jobName === name)
+  const target = clean(name)
+  return slots.filter((slot) => clean(slot.jobName) === target)
 }
 
 function guardRow(jobName: string): number {
@@ -342,7 +345,13 @@ function sheetXml(day: string, rows: string[][]): string {
     }
     lines.push(`<row r="${excelRow}" ht="${height}" customHeight="1">${cells.join('')}</row>`)
   }
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetFormatPr customHeight="1" defaultColWidth="11.22" defaultRowHeight="15"/><cols><col customWidth="1" min="1" max="1" width="16.78"/><col customWidth="1" min="2" max="8" width="20.78"/></cols><sheetData>${lines.join('')}</sheetData><mergeCells count="10"><mergeCell ref="D4:D5"/><mergeCell ref="D6:D7"/><mergeCell ref="D8:D9"/><mergeCell ref="E4:E5"/><mergeCell ref="E6:E7"/><mergeCell ref="E8:E9"/><mergeCell ref="F4:F6"/><mergeCell ref="F7:F9"/><mergeCell ref="G4:G9"/><mergeCell ref="H4:H9"/></mergeCells></worksheet>`
+
+  const merges = [
+    'D4:D5', 'D6:D7', 'D8:D9',
+    'E4:E9', 'F4:F9',
+    'G4:G9', 'H4:H9',
+  ]
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetFormatPr customHeight="1" defaultColWidth="11.22" defaultRowHeight="15"/><cols><col customWidth="1" min="1" max="1" width="16.78"/><col customWidth="1" min="2" max="8" width="20.78"/></cols><sheetData>${lines.join('')}</sheetData><mergeCells count="${merges.length}">${merges.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells></worksheet>`
 }
 
 export function assignmentsWorkbookBytes(slots: readonly ScheduleSlot[]): Uint8Array {
@@ -376,6 +385,8 @@ function createdStamp(now = new Date()): string {
 }
 
 function dayRows(day: string, slots: readonly ScheduleSlot[], createdAt: string): string[][] {
+  const COLUMN_TITLES = ['ש"ג', 'תפוז', 'סיור', 'כרמל א', 'כרמל ב', 'מטבח', 'תורן רס"פ']
+
   const rows: string[][] = [
     ['יום:', hebrewWeekday(day), 'תאריך:', sheetDate(day), '', 'קצין מוצב:', sortedNames(named(slots, 'קצין מוצב')).join(', '), ''],
     ['', '', '', '', '', '', '', ''],
@@ -385,22 +396,19 @@ function dayRows(day: string, slots: readonly ScheduleSlot[], createdAt: string)
     ['זמן יצירה:', createdAt, '', '', '', '', '', ''],
   ]
   for (const slot of slots) {
-    if (slot.jobName.startsWith('שמירה ש״ג') || slot.jobName.startsWith('שמירה ש"ג')) {
+    if (slot.jobName.startsWith('ש״ג') || slot.jobName.startsWith('ש"ג')) {
       const row = 3 + guardRow(slot.jobName)
       rows[row][1] = [rows[row][1], personName(slot)].filter(Boolean).join('\n')
-    } else if (slot.jobName.startsWith('שמירה מערבית')) {
+    } else if (slot.jobName.startsWith('תפוז')) {
       const row = 3 + guardRow(slot.jobName)
       rows[row][2] = [rows[row][2], personName(slot)].filter(Boolean).join('\n')
     }
   }
-  rows[3][3] = patrolText(slots, 'סיור דרומי - בוקר', 'מפקד סיור דרומי - בוקר')
-  rows[5][3] = patrolText(slots, 'סיור דרומי - צהריים', 'מפקד סיור דרומי - צהריים')
-  rows[7][3] = patrolText(slots, 'סיור דרומי - ערב', 'מפקד סיור דרומי - ערב')
-  rows[3][4] = patrolText(slots, 'סיור צפוני - בוקר', 'מפקד סיור צפוני - בוקר')
-  rows[5][4] = patrolText(slots, 'סיור צפוני - צהריים', 'מפקד סיור צפוני - צהריים')
-  rows[7][4] = patrolText(slots, 'סיור צפוני - ערב', 'מפקד סיור צפוני - ערב')
-  rows[3][5] = readinessText(slots, 'כיתת כוננות - יום', 'מפקד כיתת כוננות - יום')
-  rows[6][5] = readinessText(slots, 'כיתת כוננות - לילה', 'מפקד כיתת כוננות - לילה')
+  rows[3][3] = patrolText(slots, 'סיור - בוקר', 'מפקד סיור - בוקר')
+  rows[5][3] = patrolText(slots, 'סיור - צהריים', 'מפקד סיור - צהריים')
+  rows[7][3] = patrolText(slots, 'סיור - לילה', 'מפקד סיור - לילה')
+  rows[3][4] = readinessText(slots, 'כרמל א', 'מפקד כרמל א')
+  rows[3][5] = readinessText(slots, 'כרמל ב', 'מפקד כרמל ב')
   rows[3][6] = dutyText(slots, 'מטבח')
   rows[3][7] = dutyText(slots, 'תורנות רספ')
   return rows

@@ -1,7 +1,13 @@
 import type { DayStatus, Rank } from '../../shared/systemTypes.tsx';
 import { DEFAULT_ASSIGNMENT_WEIGHT, HOURS_AFTER_ASSIGNMENT } from './constants.tsx';
-import { clockInstant } from './opening.ts';
 import type { PresenceStatus, TimeRange } from './types.ts';
+import { dayKeyToDate, dateToDayKey, dayTimeToMiliseconds } from '../globals.ts';
+
+// Shift a day by a given amount
+const shiftDay = (day: string, amount: number): string => {
+  const [year, month, date] = day.split('-').map(Number);
+  return dateToDayKey(new Date(year, month - 1, date + amount));
+}
 
 type ShiftSpan = TimeRange & { requireBreak: boolean };
 
@@ -18,50 +24,11 @@ export type MemberStatus = {
   statusDayAfterTomorrowHours: number
 };
 
-function readTimestamp(value: Date | string | null): Date | null {
-  if (value == null || value === '') return null;
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date;
-}
-
-function dayKey(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-function shiftDay(day: string, amount: number): string {
-  const [year, month, date] = day.split('-').map(Number);
-  return dayKey(new Date(year, month - 1, date + amount));
-}
-
-function laterStatus(value: string): PresenceStatus {
-  if (value === 'miluim' || value === 'go' || value === 'return') return value;
-  return 'home';
-}
-
-function presenceOn(day: string, status: PresenceStatus, hour: number): TimeRange | null {
-  const start = clockInstant(day, '00:00');
-  const end = clockInstant(shiftDay(day, 1), '00:00');
-  if (start === null || end === null) return null;
-  if (status === 'home') return null;
-  if (status === 'miluim') return { start, end };
-  if (!Number.isInteger(hour) || hour < 0 || hour > 23) return null;
-  const cut = clockInstant(day, `${String(hour).padStart(2, '0')}:00`);
-  if (cut === null) return null;
-  if (status === 'go') return cut >= end ? null : { start: cut, end };
-  if (status === 'return') return cut <= start ? null : { start, end: cut };
-  return null;
-}
-
 // Member class
 export class Member {
-  // Time ranges
+
   private readonly spans: ShiftSpan[] = [];
-
   private readonly counts = new Map<string, number>();
-
   private readonly statusByDay = new Map<string, PresenceStatus>();
 
   // Member properties
@@ -70,7 +37,7 @@ export class Member {
   readonly rankId: number;
   readonly qualifications: readonly string[];
   readonly horizon: readonly string[];
-  readonly presence: readonly TimeRange[];
+  readonly presence: readonly TimeRange[] = [];
   readonly weight: number;
 
   constructor(user: MemberStatus, rankId: number, weight = DEFAULT_ASSIGNMENT_WEIGHT) {
@@ -83,26 +50,52 @@ export class Member {
     this.rankId = rankId;
     this.qualifications = user.qualifications;
     this.weight = weight;
-    this.horizon = Member.horizonOf(user.statusTimestamp);
-    const today = laterStatus(user.status);
-    const tomorrow = laterStatus(user.statusTomorrow);
-    const dayAfter = laterStatus(user.statusDayAfterTomorrow);
-    if (this.horizon.length === 3) {
-      this.statusByDay.set(this.horizon[0], today);
-      this.statusByDay.set(this.horizon[1], tomorrow);
-      this.statusByDay.set(this.horizon[2], dayAfter);
+
+    // Set the horizon for the member
+    if (!user.statusTimestamp) this.horizon = [];
+    else{
+      const timestamp = user.statusTimestamp instanceof Date ? user.statusTimestamp : new Date(user.statusTimestamp);
+      const first = dateToDayKey(timestamp);
+      this.horizon = [first, shiftDay(first, 1), shiftDay(first, 2)];
     }
-    this.presence = Member.presenceOf(
-      this.horizon,
-      today,
-      user.statusHours,
-      tomorrow,
-      user.statusTomorrowHours,
-      dayAfter,
-      user.statusDayAfterTomorrowHours,
-    );
+
+    // Set the status by day
+    const dayStatuses = [
+      user.status as PresenceStatus, 
+      user.statusTomorrow as PresenceStatus, 
+      user.statusDayAfterTomorrow as PresenceStatus
+    ];
+    const userHours = [
+      user.statusHours, 
+      user.statusTomorrowHours, 
+      user.statusDayAfterTomorrowHours
+    ];
+    const presence: TimeRange[] = [];
+    for (let i = 0; i < this.horizon.length; i++){
+      this.statusByDay.set(this.horizon[i], dayStatuses[i]);
+      const interval = this.presenceOn(this.horizon[i], dayStatuses[i], userHours[i]);
+      if (interval !== null) presence.push(interval);
+    }
+    this.presence = presence;
   }
 
+  // Check if the member is present on a given day
+  private presenceOn(day: string, status: PresenceStatus, hour: number): TimeRange | null {
+    const start = dayTimeToMiliseconds(day, '00:00');
+    const end = dayTimeToMiliseconds(shiftDay(day, 1), '00:00');
+
+    if (start === null || end === null) return null;
+    if (status === 'home') return null;
+    if (status === 'miluim') return { start, end };
+    if (!Number.isInteger(hour) || hour < 0 || hour > 23) return null;
+    const cut = dayTimeToMiliseconds(day, `${String(hour).padStart(2, '0')}:00`);
+    if (cut === null) return null;
+    if (status === 'go') return cut >= end ? null : { start: cut, end };
+    if (status === 'return') return cut <= start ? null : { start, end: cut };
+    return null;
+  }
+
+  // Check if the member is in miluim
   get inMiluim(): boolean {
     return this.presence.length > 0;
   }
@@ -160,7 +153,7 @@ export class Member {
   // A shift that starts inside the known days may finish after the last midnight.
   private continuesPastHorizon(range: TimeRange, cursor: number): boolean {
     if (this.horizon.length !== 3 || range.start >= cursor) return false;
-    const horizonEnd = clockInstant(shiftDay(this.horizon[2], 1), '00:00');
+    const horizonEnd = dayTimeToMiliseconds(shiftDay(this.horizon[2], 1), '00:00');
     return horizonEnd !== null && cursor >= horizonEnd && range.end > cursor;
   }
 
@@ -192,30 +185,5 @@ export class Member {
     this.counts.set(jobId, Math.max(0, this.countOf(jobId) - 1));
     const index = this.spans.findIndex((span) => span.start === range.start && span.end === range.end);
     if (index >= 0) this.spans.splice(index, 1);
-  }
-
-  private static horizonOf(timestamp: Date | string | null): string[] {
-    const date = readTimestamp(timestamp);
-    if (!date) return [];
-    const first = dayKey(date);
-    return [first, shiftDay(first, 1), shiftDay(first, 2)];
-  }
-
-  private static presenceOf(
-    horizon: readonly string[],
-    today: PresenceStatus,
-    todayHour: number,
-    tomorrow: PresenceStatus,
-    tomorrowHour: number,
-    dayAfter: PresenceStatus,
-    dayAfterHour: number,
-  ): TimeRange[] {
-    if (horizon.length !== 3) return [];
-    const intervals = [
-      presenceOn(horizon[0], today, todayHour),
-      presenceOn(horizon[1], tomorrow, tomorrowHour),
-      presenceOn(horizon[2], dayAfter, dayAfterHour),
-    ];
-    return intervals.filter((interval): interval is TimeRange => interval !== null);
   }
 }
