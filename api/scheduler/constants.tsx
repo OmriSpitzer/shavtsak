@@ -8,3 +8,5 @@ export const HEBREW_COLLATION = 'he';
 export const MINUTES_IN_A_DAY = 24 * 60;
 
 export const HOURS_AFTER_ASSIGNMENT = 8 * MILLISECONDS_IN_AN_HOUR;
+
+export const DEFAULT_HORIZON = 3;

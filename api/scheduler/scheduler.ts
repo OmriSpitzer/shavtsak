@@ -1,6 +1,5 @@
 import { RANKS } from '../../shared/systemTypes.tsx';
 import { rankLevels } from '../globals.ts';
-import { HEBREW_COLLATION } from './constants.tsx';
 import { Eligibility } from './eligibility.ts';
 import { Fairness } from './fairness.ts';
 import { Member } from './member.ts';
@@ -8,6 +7,16 @@ import { Opening } from './opening.ts';
 import type {
   ScheduledAssignment, SchedulerAssignment, SchedulerInput, SchedulerJob,
 } from './types.ts';
+
+type Placement = {
+  member: Member,
+  opening: Opening,
+  range: NonNullable<ReturnType<Opening['range']>>,
+  assignment: ScheduledAssignment
+};
+
+const BIAS_JOB_NAME = "כרמל ב'";
+const BIAS_JOB_BEFORE = 'סיור - בוקר';
 
 // Scheduler class
 export class Scheduler {
@@ -20,28 +29,27 @@ export class Scheduler {
     const eligibility = new Eligibility(rankIds);  // Eligibility object
     const horizon = Scheduler.horizonOf(members);  // Set of days
     const openings = Scheduler.openSlots(input.jobs, horizon, input.doneAssignments);  // Array of openings
-    const cohorts = Scheduler.cohorts(members, input.jobs, eligibility);  // Map of job IDs to arrays of members
+
+    // Generate a map for all members that can perform the missions
+    const availabilityMap = Scheduler.availableMembersForJobMap(members, input.jobs, eligibility);
 
     // Credit the done assignments
     Scheduler.creditDone(members, input.jobs, input.doneAssignments);
-    const scarcity = Scheduler.scarcity(members, openings, eligibility);
+    const scarcity = Scheduler.slotScarcity(members, openings, eligibility);
     Scheduler.sortOpenings(openings, scarcity);
 
     // Create the schedule
-    return Scheduler.fill(openings, cohorts, eligibility, fairness);
+    return Scheduler.fill(openings, availabilityMap, eligibility, fairness);
   }
 
-  private static eligibleFor(
-    opening: Opening,
-    cohorts: ReadonlyMap<string, Member[]>,
-    eligibility: Eligibility,
-  ): Member[] {
-    const cohort = cohorts.get(opening.fairnessJobId) ?? [];
-    return cohort.filter((member) => eligibility.isAllowed(member, opening) && member.dutyStatus(opening.day) === 'miluim');
+  // Return the eligible members for an opening
+  private static eligibleFor(opening: Opening, availabilityMap: ReadonlyMap<string, Member[]>, eligibility: Eligibility, isBias = false): Member[] {
+    const mappedMembers = availabilityMap.get(opening.fairnessJobId) ?? [];
+    return mappedMembers.filter((m) => eligibility.isAllowed(m, opening, isBias) && m.dutyStatus(opening.day) === 'miluim');
   }
 
+  // Create an assignment for a member
   private static assignmentOf(member: Member, opening: Opening): ScheduledAssignment {
-    const dayStatus = member.dutyStatus(opening.day) ?? 'miluim';
     return {
       memberId: member.name,
       jobId: opening.jobId,
@@ -51,118 +59,133 @@ export class Scheduler {
       eligibilitySnapshot: {
         rank: member.rank,
         qualifications: [...member.qualifications],
-        dayStatus,
+        dayStatus: member.dutyStatus(opening.day) ?? 'miluim',
         weight: member.weight,
       },
     };
   }
 
+  // Fill the openings
   private static fill(
-    openings: readonly Opening[],
-    cohorts: ReadonlyMap<string, Member[]>,
-    eligibility: Eligibility,
-    fairness: Fairness,
+    openings: readonly Opening[], availabiltyMap: ReadonlyMap<string, Member[]>,
+    eligibility: Eligibility, fairness: Fairness,
   ): ScheduledAssignment[] {
-    type Placement = { member: Member, opening: Opening, range: NonNullable<ReturnType<Opening['range']>>, assignment: ScheduledAssignment };
+    // Array of placed members
     const placed: Placement[] = [];
+
+    // Set of filled slots
     const filled = new Set<string>();
 
+    // Set of biased members
+    const biasedMembers: Member[] = [];
+
+    // Placement helper function
     const place = (member: Member, opening: Opening, range: NonNullable<ReturnType<Opening['range']>>) => {
-      member.take(opening.fairnessJobId, range, opening.requireBreak);
+      // Credit the member
+      member.credit(opening.fairnessJobId, range, opening.requireBreak);
+
+      // Create an assignment for the member
       const assignment = Scheduler.assignmentOf(member, opening);
+
       placed.push({ member, opening, range, assignment });
       filled.add(Scheduler.slotKey(opening.jobId, opening.day, opening.slot));
     };
 
+    // Starvation helper function
     const starvesLater = (member: Member, opening: Opening, range: NonNullable<ReturnType<Opening['range']>>, index: number) => {
-      const before = openings.slice(index + 1).map((later) => Scheduler.eligibleFor(later, cohorts, eligibility).length);
-      member.take(opening.fairnessJobId, range, opening.requireBreak);
+      const before = openings.slice(index + 1).map((later) => Scheduler.eligibleFor(later, availabiltyMap, eligibility).length);
+      member.credit(opening.fairnessJobId, range, opening.requireBreak);
+
+      // Check if the member starves later
       const starved = openings.slice(index + 1).some((later, offset) => (
-        before[offset] > 0 && Scheduler.eligibleFor(later, cohorts, eligibility).length === 0
+        before[offset] > 0 && Scheduler.eligibleFor(later, availabiltyMap, eligibility).length === 0
       ));
+
       member.release(opening.fairnessJobId, range);
       return starved;
     };
 
+    // Ranking helper function
     const orderedFor = (opening: Opening, range: NonNullable<ReturnType<Opening['range']>>, index: number) => {
-      const cohort = cohorts.get(opening.fairnessJobId) ?? [];
-      const eligible = Scheduler.eligibleFor(opening, cohorts, eligibility);
-      const ranked = fairness.rank(cohort, eligible, opening.fairnessJobId, range);
+      // Create all eligible members for the opening
+      const mappedMembers = availabiltyMap.get(opening.fairnessJobId) ?? [];
+      const eligible = Scheduler.eligibleFor(opening, availabiltyMap, eligibility);
+
+      // Rank the members
+      let ranked = fairness.rank(mappedMembers, eligible, opening.fairnessJobId, range);
+
+      // Filter the members that are not reserved
       const reserved = ranked.filter((member) => !openings.slice(index + 1).some((later) => {
-        if (filled.has(Scheduler.slotKey(later.jobId, later.day, later.slot))) return false;
-        const laterEligible = Scheduler.eligibleFor(later, cohorts, eligibility);
+        const laterKey = Scheduler.slotKey(later.jobId, later.day, later.slot);
+        if (filled.has(laterKey)) return false;
+
+        const laterEligible = Scheduler.eligibleFor(later, availabiltyMap, eligibility);
         return laterEligible.length === 1 && laterEligible[0] === member;
       }));
+
+      // Create the pool of members to choose from
       const pool = reserved.length > 0 ? reserved : ranked;
+
+      // Filter the members that will not starve later
       const openLater = pool.filter((member) => !starvesLater(member, opening, range, index));
+
       return openLater.length > 0 ? openLater : pool;
     };
 
+    // First fill of openings
+    let emptyOpenings = [];
     for (const [index, opening] of openings.entries()) {
       const range = opening.range();
       if (!range) continue;
-      const chosen = orderedFor(opening, range, index)[0];
-      if (!chosen) {
-        if (index < 8 || opening.jobName.includes('מפקד סיור צפוני')) console.log('skip', opening.jobName, opening.day, index, Scheduler.eligibleFor(opening, cohorts, eligibility).length);
-        continue;
+
+      // Choose the first member from the ranked pool
+      let chosen = orderedFor(opening, range, index)[0];
+
+      // Biased members
+      if (opening.jobName === BIAS_JOB_NAME) {
+        const eligible = Scheduler.eligibleFor(
+          opening,
+          availabiltyMap,
+          eligibility,
+          true,
+        );
+
+        // Set of already assigned members
+        const alreadyAssigned = new Set(
+          placed.filter((i) => i.opening.jobId === opening.jobId && i.opening.day === opening.day).map((i) => i.member.name),
+        );
+
+        // Find the biased choice
+        const biasedChoice = biasedMembers.find((m) => eligible.includes(m) && !alreadyAssigned.has(m.name));
+
+        // Set the chosen member
+        chosen = biasedChoice ?? chosen;
       }
-      if (index < 8 || opening.jobName.includes('מפקד סיור צפוני')) console.log('take', opening.jobName, opening.day, index, chosen.name);
-      place(chosen, opening, range);
+
+      if (!chosen) {
+        console.log('no chosen members for opening', opening.jobName, opening.day, index);
+        emptyOpenings.push({ opening, range, index });
+      }
+      else {
+        place(chosen, opening, range);
+
+        // Biased members
+        if (opening.jobName === BIAS_JOB_BEFORE)
+          biasedMembers.push(chosen);
+      }
     }
 
-    let changed = true;
-    let guard = 0;
-    while (changed && guard < openings.length * openings.length) {
-      changed = false;
-      guard += 1;
-      for (const [index, opening] of openings.entries()) {
-        const key = Scheduler.slotKey(opening.jobId, opening.day, opening.slot);
-        if (filled.has(key)) continue;
-        const range = opening.range();
-        if (!range) continue;
+    // Repair empty openings
+    let isChanged = true;
+    while (isChanged && emptyOpenings.length > 0) {
+      isChanged = false;
 
-        const direct = orderedFor(opening, range, index)[0];
-        if (direct) {
-          place(direct, opening, range);
-          changed = true;
-          continue;
-        }
+      // ---------------------------------------------------------------------------------------------------------------------
+      // ---------------------------------------------------------------------------------------------------------------------
+      // TODO: Try to replace an empty opening with an assaigned member
+      // ---------------------------------------------------------------------------------------------------------------------
+      // ---------------------------------------------------------------------------------------------------------------------
 
-        let repaired = false;
-        for (let seat = 0; seat < placed.length && !repaired; seat += 1) {
-          const held = placed[seat];
-          held.member.release(held.opening.fairnessJobId, held.range);
-          const taker = orderedFor(opening, range, index)[0];
-          if (!taker) {
-            held.member.take(held.opening.fairnessJobId, held.range, held.opening.requireBreak);
-            continue;
-          }
-          taker.take(opening.fairnessJobId, range, opening.requireBreak);
-          const refill = fairness.rank(
-            cohorts.get(held.opening.fairnessJobId) ?? [],
-            Scheduler.eligibleFor(held.opening, cohorts, eligibility),
-            held.opening.fairnessJobId,
-            held.range,
-          )[0];
-          if (!refill) {
-            taker.release(opening.fairnessJobId, range);
-            held.member.take(held.opening.fairnessJobId, held.range, held.opening.requireBreak);
-            continue;
-          }
-          refill.take(held.opening.fairnessJobId, held.range, held.opening.requireBreak);
-          placed[seat] = {
-            member: refill,
-            opening: held.opening,
-            range: held.range,
-            assignment: Scheduler.assignmentOf(refill, held.opening),
-          };
-          const assignment = Scheduler.assignmentOf(taker, opening);
-          placed.push({ member: taker, opening, range, assignment });
-          filled.add(key);
-          repaired = true;
-          changed = true;
-        }
-      }
     }
 
     return placed.map((item) => item.assignment);
@@ -209,7 +232,7 @@ export class Scheduler {
     doneAssignments: readonly SchedulerAssignment[],
   ): Opening[] {
     // Set of keys for filled slots
-    const filled = new Set(doneAssignments.map((assignment) => Scheduler.slotKey(assignment.jobId, assignment.day, assignment.slot)));
+    const filled = new Set(doneAssignments.map((a) => Scheduler.slotKey(a.jobId, a.day, a.slot)));
 
     const openings: Opening[] = [];
     for (const job of jobs) {
@@ -218,13 +241,14 @@ export class Scheduler {
       // Iterate over the days
       const days = [...new Set(job.days)].sort();
       for (const day of days) {
-        // Check if the day is one of the given status days
+        // Check if in the horizon
         if (!horizon.has(day)) continue;
 
         // Iterate over the slots
         for (let slot = 0; slot < numOfRequiredMembers; slot += 1) {
           // Check if the slot is filled
-          if (filled.has(Scheduler.slotKey(job.id, day, slot))) continue;
+          const key = Scheduler.slotKey(job.id, day, slot);
+          if (filled.has(key)) continue;
 
           // Create the opening
           openings.push(new Opening(
@@ -246,17 +270,28 @@ export class Scheduler {
     return openings;
   }
 
-  // Sort the openings
+  // Sort the openings by scarcity
   private static sortOpenings(openings: Opening[], scarcity: ReadonlyMap<string, number>): void {
-    openings.sort((left, right) => {
-      const leftScarcity = scarcity.get(Scheduler.slotKey(left.jobId, left.day, left.slot)) ?? 0;
-      const rightScarcity = scarcity.get(Scheduler.slotKey(right.jobId, right.day, right.slot)) ?? 0;
-      if (leftScarcity !== rightScarcity) return leftScarcity - rightScarcity;
-      if (left.day !== right.day) return left.day < right.day ? -1 : 1;
-      if (left.startHour !== right.startHour) return left.startHour < right.startHour ? -1 : 1;
-      const name = left.jobName.localeCompare(right.jobName, HEBREW_COLLATION);
+    openings.sort((open_l, open_r) => {
+      // Get the scarcity of the left and right openings
+      const scar_l = scarcity.get(Scheduler.slotKey(open_l.jobId, open_l.day, open_l.slot)) ?? 0;
+      const scar_r = scarcity.get(Scheduler.slotKey(open_r.jobId, open_r.day, open_r.slot)) ?? 0;
+
+      // If the scarcity is different, sort by scarcity
+      if (scar_l !== scar_r) return scar_l - scar_r;
+
+      // If the day is different, sort by day
+      if (open_l.day !== open_r.day) return open_l.day < open_r.day ? -1 : 1;
+
+      // If the start hour is different, sort by start hour
+      if (open_l.startHour !== open_r.startHour) return open_l.startHour < open_r.startHour ? -1 : 1;
+
+      // If the job name is different, sort by job name
+      const name = open_l.jobName.localeCompare(open_r.jobName, 'he');
       if (name !== 0) return name;
-      return left.slot - right.slot;
+
+      // Last resort: sort by slot
+      return open_l.slot - open_r.slot;
     });
   }
 
@@ -293,6 +328,7 @@ export class Scheduler {
     return `${jobId}|${day}|${slot}`;
   }
 
+  // Get the horizon of all members
   private static horizonOf(members: readonly Member[]): Set<string> {
     const days = new Set<string>();
     for (const member of members) {
@@ -301,35 +337,52 @@ export class Scheduler {
     return days;
   }
 
-  private static scarcity(
+  // Get the scarcity of the slots
+  private static slotScarcity(
     members: readonly Member[], openings: readonly Opening[], eligibility: Eligibility,
   ): Map<string, number> {
     const counts = new Map<string, number>();
+
+    // Count the number of members that can perform the openings
     for (const opening of openings) {
       let count = 0;
-      for (const member of members) {
+      for (const member of members)
         if (eligibility.isAllowed(member, opening)) count += 1;
-      }
+
       counts.set(Scheduler.slotKey(opening.jobId, opening.day, opening.slot), count);
     }
     return counts;
   }
 
-  private static cohorts(
+  // Generate a map for all members that can perform the missions
+  private static availableMembersForJobMap(
     members: readonly Member[], jobs: readonly SchedulerJob[], eligibility: Eligibility,
   ): Map<string, Member[]> {
     const missions = new Map<string, SchedulerJob[]>();
+
+    // Create the missions map
     for (const job of jobs) {
       const list = missions.get(job.fairnessJobId) ?? [];
+
       list.push(job);
       missions.set(job.fairnessJobId, list);
     }
-    const cohorts = new Map<string, Member[]>();
+
+    // Create available members for each mission
+    const availableMape = new Map<string, Member[]>();
     for (const [jobId, list] of missions) {
-      cohorts.set(jobId, members.filter((member) => member.inMiluim && list.some((mission) => (
-        eligibility.canPerform(member, mission.minRank, mission.maxRank, mission.qualifications)
-      ))));
+      // Filter the members that can't perform the mission
+      const memberFiltered = members.filter((member) => {
+        const memberCanPerform = list.some((mission) => (
+          eligibility.canPerform(member, mission.minRank, mission.maxRank, mission.qualifications)
+        ));
+
+        return member.inMiluim && memberCanPerform;
+      });
+
+      availableMape.set(jobId, memberFiltered);
     }
-    return cohorts;
+
+    return availableMape;
   }
 }

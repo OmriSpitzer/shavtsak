@@ -63,3 +63,9 @@ export function dayTimeToMiliseconds(date: string, time: string): number {
     return 0;
   }
 }
+
+// Shift a day by a given amount
+export function shiftDay(day: string, amount: number): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return dateToDayKey(new Date(year, month - 1, date + amount));
+}

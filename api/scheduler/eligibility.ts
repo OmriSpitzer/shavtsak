@@ -12,7 +12,7 @@ export class Eligibility {
   }
 
   // Check if a member is eligible for a given opening
-  isAllowed(member: Member, opening: Opening): boolean {
+  isAllowed(member: Member, opening: Opening, disregardRest = false): boolean {
     const range = opening.range();
 
     // Range check
@@ -21,11 +21,14 @@ export class Eligibility {
     // Day check
     if (!member.inHorizon(opening.day)) return false;
 
-    // Rank and qualifications check
+    // Rank check
+    if (!this.rankAllows(member, opening.minRank, opening.maxRank)) return false;
+
+    // Qualifications check
     if (!this.canPerform(member, opening.minRank, opening.maxRank, opening.qualifications)) return false;
 
     // Break-required shifts need HOURS_AFTER_ASSIGNMENT rest after they end
-    if (!this.restAllows(member, range, opening.requireBreak)) return false;
+    if (!disregardRest && !this.restAllows(member, range, opening.requireBreak)) return false;
     return true;
   }
 
@@ -53,10 +56,13 @@ export class Eligibility {
 
   // Rest after a previous break-required shift, and after this one if it requires a break
   private restAllows(member: Member, range: TimeRange, requireBreak: boolean): boolean {
-    const rest = HOURS_AFTER_ASSIGNMENT;
     const { previous, nextStart } = member.nearestShift(range);
-    if (previous?.requireBreak && range.start < previous.end + rest) return false;
-    if (requireBreak && nextStart !== null && nextStart < range.end + rest) return false;
+
+    // Check rest for previous shift
+    if (previous?.requireBreak && range.start < previous.end + HOURS_AFTER_ASSIGNMENT) return false;
+
+    // Check rest for next shift
+    if (requireBreak && nextStart !== null && nextStart < range.end + HOURS_AFTER_ASSIGNMENT) return false;
     return true;
   }
 }

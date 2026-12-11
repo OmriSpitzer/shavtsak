@@ -216,7 +216,6 @@ router.post('/', async (_req: Request, res: Response) => {
   }
 });
 
-
 // Delete the schedule (deletes tomorrow and the two days after it)
 
 router.delete('/', async (_req: Request, res: Response) => {
