@@ -7,6 +7,7 @@ import { type FairnessTable } from '@shared/systemTypes.tsx'
 import { listJobs } from '../../services/jobService.tsx'
 import { getFairnessTable, getSchedule } from '../../services/scheduleService.tsx'
 import { listUsers } from '../../services/userService.tsx'
+import { Loader } from './Loader.tsx'
 import { SearchBar } from './SearchBar.tsx'
 
 type ExportPhase = 'idle' | 'downloading' | 'done'
@@ -86,7 +87,7 @@ export function Fairness() {
     })()
   }
 
-  if (!table) return <p className="m-0 text-sm text-emerald-800">טוען...</p>
+  if (!table) return <div className="flex min-h-0 flex-1 items-center justify-center"><Loader /></div>
 
   const shown = table.rows.filter((row) => matchesQuery(row, query))
 

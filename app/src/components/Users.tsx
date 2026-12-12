@@ -10,6 +10,7 @@ import { useBarActions, type BarAction } from './ActionBar.tsx'
 import { Button } from './ButtonComponent.tsx'
 import { UserCard } from './cards/UserCard.tsx'
 import { PopupComponent } from './PopupComponent.tsx'
+import { Loader } from './Loader.tsx'
 import { SearchBar } from './SearchBar.tsx'
 
 const fieldClass = 'rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-base text-emerald-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100'
@@ -377,7 +378,9 @@ export function Users() {
   )
   useBarActions(people ? actions : [], barNotice, `${deleteStep}-${importPhase}-${exportPhase}-${statusPhase}-${pending}-${selecting}-${selected.size}-${editing === 'new'}-${editingUser}-${notice?.text ?? ''}`)
   if (!people) {
-    return <p className="m-0 text-sm text-emerald-800">{message ?? 'טוען משתמשים...'}</p>
+    return message
+      ? <p className="m-0 text-sm text-emerald-800">{message}</p>
+      : <div className="flex min-h-0 flex-1 items-center justify-center"><Loader /></div>
   }
 
   return (

@@ -8,6 +8,7 @@ import { listUsers } from '../../services/userService.tsx'
 import { exportAssignmentsExcel } from '@shared/excelFuncs.ts'
 import { scheduledDays, WEEKDAY_LABELS, type DirectoryUser, type MissionRecord, type ScheduleSlot } from '@shared/systemTypes.tsx'
 import { useBarActions, type BarAction } from './ActionBar.tsx'
+import { Loader } from './Loader.tsx'
 import { PopupComponent } from './PopupComponent.tsx'
 import { TimeSwipe } from './TimeSwipe.tsx'
 
@@ -790,7 +791,7 @@ export function Assignments() {
   )
   useBarActions(slots ? actions : [], barNotice, `${deleteStep}-${exportPhase}-${pending}-${editor ?? ''}-${expandedKey ?? ''}-${notice?.text ?? ''}`)
   if (!slots) {
-    return <p className="m-0 text-sm text-emerald-800">טוען שיבוץ...</p>
+    return <div className="flex min-h-0 flex-1 items-center justify-center"><Loader /></div>
   }
 
   return (

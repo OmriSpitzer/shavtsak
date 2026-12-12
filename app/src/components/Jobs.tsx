@@ -14,6 +14,7 @@ import { getFairnessTable } from '../../services/scheduleService.tsx'
 import { useBarActions, type BarAction } from './ActionBar.tsx'
 import { Button } from './ButtonComponent.tsx'
 import { JobCard } from './cards/JobCard.tsx'
+import { Loader } from './Loader.tsx'
 import { PopupComponent } from './PopupComponent.tsx'
 import { TimeSwipe } from './TimeSwipe.tsx'
 import { createJob, deleteJob, listJobs, listQualifications, listRanks, updateJob } from '../../services/jobService.tsx'
@@ -415,7 +416,9 @@ export function Jobs() {
   useBarActions(jobs ? actions : [], barNotice, `${pending}-${editing === 'new'}-${editing !== null}-${deleteStep}-${selecting}-${selected.size}-${notice?.text ?? ''}`)
 
   if (!jobs) {
-    return <p className="m-0 text-sm text-emerald-800">{message ?? 'טוען משימות...'}</p>
+    return message
+      ? <p className="m-0 text-sm text-emerald-800">{message}</p>
+      : <div className="flex min-h-0 flex-1 items-center justify-center"><Loader /></div>
   }
 
   return (
