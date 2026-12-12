@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { faCalendarPlus, faCalendarXmark, faCheck, faChevronLeft, faChevronRight, faDownload, faFileExport, faPen, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons'
+import { faCalendarPlus, faCalendarXmark, faCheck, faChevronLeft, faChevronRight, faDownload, faFileExport, faPen, faPlus, faTrash, faUsers } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 import { listJobs } from '../../services/jobService.tsx'
-import { changeAssignment, createAssignment, deleteAssignment, deleteSchedule, getSchedule, listBlockedAssignments, runSchedule } from '../../services/scheduleService.tsx'
+import { changeAssignment, createAssignment, deleteAssignment, deleteSchedule, getSchedule, listBlockedAssignments, retimeAssignment, runSchedule, getAvailableMembers, type AvailableMember } from '../../services/scheduleService.tsx'
 import { listUsers } from '../../services/userService.tsx'
 import { exportAssignmentsExcel } from '@shared/excelFuncs.ts'
 import { scheduledDays, WEEKDAY_LABELS, type DirectoryUser, type MissionRecord, type ScheduleSlot } from '@shared/systemTypes.tsx'
 import { useBarActions, type BarAction } from './ActionBar.tsx'
 import { PopupComponent } from './PopupComponent.tsx'
+import { TimeSwipe } from './TimeSwipe.tsx'
 
 const WINDOW_DAYS = 2
 const DAY_MINUTES = 24 * 60
@@ -90,22 +91,51 @@ type MissionBar = {
   lane: number
 }
 
-function missionBars(missions: MissionRecord[], windowStart: string): MissionBar[] {
+function barHours(mission: MissionRecord, day: string, slots: ScheduleSlot[]): { startHour: string, endHour: string }[] {
+  const filled = missionSlots(mission, day, slots).filter((slot) => slot.memberId || slot.memberName)
+  const ranges: { startHour: string, endHour: string }[] = []
+  const seen = new Set<string>()
+  for (const slot of filled) {
+    const startHour = slot.startHour || mission.startHour
+    const endHour = slot.endHour || mission.endHour
+    const key = `${startHour}|${endHour}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    ranges.push({ startHour, endHour })
+  }
+  const missionKey = `${mission.startHour}|${mission.endHour}`
+  if (ranges.length === 0 || (filled.length < mission.maxMembers && !seen.has(missionKey))) {
+    ranges.push({ startHour: mission.startHour, endHour: mission.endHour })
+  }
+  return ranges
+}
+
+function clockLabel(mission: MissionRecord, assigned: ScheduleSlot[]): string {
+  const filled = assigned.filter((slot) => slot.memberId || slot.memberName)
+  if (filled.length === 0) return `${mission.startHour}–${mission.endHour}`
+  const label = `${filled[0].startHour}–${filled[0].endHour}`
+  if (filled.every((slot) => `${slot.startHour}–${slot.endHour}` === label)) return label
+  return `${mission.startHour}–${mission.endHour}`
+}
+
+function missionBars(missions: MissionRecord[], windowStart: string, slots: ScheduleSlot[]): MissionBar[] {
   const raw: Omit<MissionBar, 'lane'>[] = []
   for (const mission of missions) {
     for (const day of scheduledDays(mission)) {
       const offset = dayDistance(day, windowStart)
       if (offset < -1 || offset >= WINDOW_DAYS) continue
-      const startClock = clockMinutes(mission.startHour)
-      const endClock = clockMinutes(mission.endHour)
-      if (offset === -1 && endClock > startClock) continue
-      let start = offset * DAY_MINUTES + startClock
-      let end = offset * DAY_MINUTES + endClock
-      if (end <= start) end += DAY_MINUTES
-      start = Math.max(0, start)
-      end = Math.min(WINDOW_MINUTES, end)
-      if (end <= start) continue
-      raw.push({ key: `${mission.id}-${day}`, mission, day, start, end })
+      for (const hours of barHours(mission, day, slots)) {
+        const startClock = clockMinutes(hours.startHour)
+        const endClock = clockMinutes(hours.endHour)
+        if (offset === -1 && endClock > startClock) continue
+        let start = offset * DAY_MINUTES + startClock
+        let end = offset * DAY_MINUTES + endClock
+        if (end <= start) end += DAY_MINUTES
+        start = Math.max(0, start)
+        end = Math.min(WINDOW_MINUTES, end)
+        if (end <= start) continue
+        raw.push({ key: `${mission.id}-${day}`, mission, day, start, end })
+      }
     }
   }
   raw.sort((left, right) => left.start - right.start || left.end - right.end || left.mission.name.localeCompare(right.mission.name, 'he'))
@@ -328,9 +358,12 @@ export function Assignments() {
   const [selectedDay, setSelectedDay] = useState(() => dateKey(startOfToday()))
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null)
-  const [editor, setEditor] = useState<'insert' | 'change' | 'delete' | null>(null)
+  const [editor, setEditor] = useState<'insert' | 'change' | 'delete' | 'available' | null>(null)
   const [pickedJob, setPickedJob] = useState('')
   const [pickedUsers, setPickedUsers] = useState<string[]>([])
+  const [startHour, setStartHour] = useState('08:00')
+  const [endHour, setEndHour] = useState('16:00')
+  const [availableMembers, setAvailableMembers] = useState<AvailableMember[]>([])
   const [exportPhase, setExportPhase] = useState<ExportPhase>('idle')
   const [deleteStep, setDeleteStep] = useState<0 | 1>(0)
   const [pending, setPending] = useState(false)
@@ -341,7 +374,7 @@ export function Assignments() {
   const todayKey = dateKey(today)
   const windowStart = shiftDate(todayKey, windowOffset)
   const windowDays = [0, 1].map((offset) => shiftDate(windowStart, offset))
-  const bars = missionBars(jobs, windowStart)
+  const bars = missionBars(jobs, windowStart, slots ?? [])
   const laneCount = bars.reduce((count, bar) => Math.max(count, bar.lane + 1), 0)
   const nowMinutes = dayDistance(dateKey(now), windowStart) * DAY_MINUTES + now.getHours() * 60 + now.getMinutes()
   const nowInWindow = nowMinutes >= 0 && nowMinutes <= WINDOW_MINUTES
@@ -385,8 +418,8 @@ export function Assignments() {
   const roster = [...people].sort((left, right) => left.name.localeCompare(right.name, 'he'))
   const pickedMission = dayMissions.find((item) => item.id === pickedJob) ?? null
   const insertAssigned = pickedMission ? assignedNames(missionSlots(pickedMission, selectedDay, slots ?? [])).length : 0
-  const insertLimit = pickedMission ? Math.max(0, pickedMission.requiredMembers - insertAssigned) : 0
-  const changeLimit = selectedMission ? Math.max(0, selectedMission.mission.requiredMembers) : 0
+  const insertLimit = pickedMission ? Math.max(0, pickedMission.maxMembers - insertAssigned) : 0
+  const changeLimit = selectedMission ? Math.max(0, selectedMission.mission.maxMembers) : 0
   const togglePicked = (name: string, limit: number) => {
     setPickedUsers((current) => {
       if (current.includes(name)) return current.filter((item) => item !== name)
@@ -456,6 +489,7 @@ export function Assignments() {
     const next = schedule?.slots ?? []
     setSlots(next)
     setSelectedSlot(null)
+    setAvailableMembers([])
     setEditor(null)
     return next
   }
@@ -463,12 +497,31 @@ export function Assignments() {
   const closeEditor = () => {
     if (pending) return
     setEditor(null)
+    setAvailableMembers([])
     setNotice(null)
+  }
+
+  const openAvailable = async () => {
+    if (pending) return
+    setDeleteStep(0)
+    setNotice(null)
+    setPending(true)
+    try {
+      const members = await getAvailableMembers()
+      setAvailableMembers(members)
+      setEditor('available')
+    } catch (error) {
+      setNotice({ text: error instanceof Error ? error.message : 'טעינת הפנויים נכשלה', tone: 'error' })
+    } finally {
+      setPending(false)
+    }
   }
 
   const saveInsert = async () => {
     const mission = dayMissions.find((item) => item.id === pickedJob)
-    if (pending || !mission || pickedUsers.length !== mission.requiredMembers) return
+    if (pending || !mission || pickedUsers.length < 1) return
+    const assigned = assignedNames(missionSlots(mission, selectedDay, slots ?? [])).length
+    if (assigned + pickedUsers.length > mission.maxMembers) return
     setPending(true)
     setNotice(null)
     try {
@@ -505,6 +558,8 @@ export function Assignments() {
       const arriving = pickedUsers.filter((name) => !staying.has(name))
       const replacements = Math.min(leaving.length, arriving.length)
       let schedule = await getSchedule()
+      const hoursChanged = Boolean(chosen?.id && (startHour !== chosen.startHour || endHour !== chosen.endHour))
+      const retimeId = chosen?.id ?? null
       for (let index = 0; index < replacements; index += 1) {
         const slot = leaving[index]
         const memberId = arriving[index]
@@ -518,6 +573,8 @@ export function Assignments() {
       for (const memberId of arriving.slice(replacements)) {
         schedule = await createAssignment(mission.id, day, memberId)
       }
+      const removed = leaving.slice(replacements).some((slot) => slot.id === retimeId)
+      if (hoursChanged && retimeId && !removed) schedule = await retimeAssignment(retimeId, startHour, endHour)
       applySchedule(schedule)
       setNotice({ text: 'השיבוץ עודכן', tone: 'ok' })
     } catch (error) {
@@ -620,6 +677,15 @@ export function Assignments() {
 
   const actions: BarAction[] = [
     {
+      key: 'available',
+      label: 'מי פנוי?',
+      icon: faUsers,
+      tone: 'primary',
+      disabled: busy,
+      pressed: editor === 'available',
+      onClick: () => { void openAvailable() },
+    },
+    {
       key: 'add',
       label: 'הוספה',
       icon: faPlus,
@@ -644,7 +710,11 @@ export function Assignments() {
       onClick: () => {
         if (!selectedMission) return
         setDeleteStep(0)
-        setPickedUsers(assignedNames(missionSlots(selectedMission.mission, selectedMission.day, slots ?? [])))
+        const assigned = missionSlots(selectedMission.mission, selectedMission.day, slots ?? [])
+        const current = assigned.find((slot) => slotKey(slot) === selectedSlot) ?? (assigned.length === 1 ? assigned[0] : null)
+        setPickedUsers(assignedNames(assigned))
+        setStartHour(current?.startHour || selectedMission.mission.startHour)
+        setEndHour(current?.endHour || selectedMission.mission.endHour)
         setNotice(null)
         setEditor('change')
       },
@@ -705,18 +775,18 @@ export function Assignments() {
   ]
 
   const barNotice = (
-          <>
-            {deleteStep === 1 && (
-              <div className="mb-2 flex flex-col gap-2 px-2">
-                <p className="m-0 text-center text-[11px] font-medium text-red-700">למחוק את השיבוצים של מחר ויומיים אחריו? היום ומקודם נשארים</p>
-                <div className="flex gap-2">
-                  <button type="button" disabled={pending} onClick={() => { void clearSchedule() }} className="flex-1 rounded-xl bg-red-600 px-2 py-1.5 text-xs font-medium text-white disabled:opacity-50">{pending ? 'מוחק...' : 'אישור מחיקה'}</button>
-                  <button type="button" disabled={pending} onClick={() => setDeleteStep(0)} className="flex-1 rounded-xl bg-stone-200 px-2 py-1.5 text-xs font-medium text-stone-700 disabled:opacity-50">ביטול</button>
-                </div>
-              </div>
-            )}
-            {notice && <p className={`m-0 mb-2 px-2 text-center text-[11px] font-medium ${notice.tone === 'error' ? 'text-red-700' : 'text-emerald-800'}`}>{notice.text}</p>}
-          </>
+    <>
+      {deleteStep === 1 && (
+        <div className="mb-2 flex flex-col gap-2 px-2">
+          <p className="m-0 text-center text-[11px] font-medium text-red-700">למחוק את השיבוצים של מחר ויומיים אחריו? היום ומקודם נשארים</p>
+          <div className="flex gap-2">
+            <button type="button" disabled={pending} onClick={() => { void clearSchedule() }} className="flex-1 rounded-xl bg-red-600 px-2 py-1.5 text-xs font-medium text-white disabled:opacity-50">{pending ? 'מוחק...' : 'אישור מחיקה'}</button>
+            <button type="button" disabled={pending} onClick={() => setDeleteStep(0)} className="flex-1 rounded-xl bg-stone-200 px-2 py-1.5 text-xs font-medium text-stone-700 disabled:opacity-50">ביטול</button>
+          </div>
+        </div>
+      )}
+      {notice && <p className={`m-0 mb-2 px-2 text-center text-[11px] font-medium ${notice.tone === 'error' ? 'text-red-700' : 'text-emerald-800'}`}>{notice.text}</p>}
+    </>
   )
   useBarActions(slots ? actions : [], barNotice, `${deleteStep}-${exportPhase}-${pending}-${editor ?? ''}-${expandedKey ?? ''}-${notice?.text ?? ''}`)
   if (!slots) {
@@ -788,7 +858,7 @@ export function Assignments() {
               const filled = hasAssignment(missionSlots(bar.mission, bar.day, slots ?? []))
               return (
                 <button
-                  key={bar.key}
+                  key={`${bar.key}-${bar.start}-${bar.end}`}
                   type="button"
                   title={bar.mission.name}
                   aria-pressed={selected}
@@ -837,7 +907,7 @@ export function Assignments() {
                 className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-start text-xs font-medium ${missionTone(filled, open)}`}
               >
                 <span className="truncate">{mission.name}</span>
-                <span className="shrink-0 text-[10px] opacity-80" dir="ltr">{mission.startHour}–{mission.endHour}</span>
+                <span className="shrink-0 text-[10px] opacity-80" dir="ltr">{clockLabel(mission, assigned)}</span>
               </button>
               {open && (
                 <div
@@ -858,9 +928,10 @@ export function Assignments() {
                     })}
                   </div>
                   <div className="flex flex-wrap items-center gap-1">
-                    <span className="rounded-full bg-stone-100 px-1.5 py-0.5">נדרשים {mission.requiredMembers}</span>
+                    <span className="rounded-full bg-stone-100 px-1.5 py-0.5">נדרשים {mission.minMembers === mission.maxMembers ? mission.minMembers : `${mission.minMembers}–${mission.maxMembers}`}</span>
                     <span className="rounded-full bg-stone-100 px-1.5 py-0.5">{mission.minRank}–{mission.maxRank}</span>
                     <span className="rounded-full bg-stone-100 px-1.5 py-0.5">{mission.requireBreak ? 'הפסקה' : 'בלי הפסקה'}</span>
+                    {mission.preferLastPatrol ? <span className="rounded-full bg-stone-100 px-1.5 py-0.5">על בסיס סיור שירד</span> : null}
                     {mission.qualifications.length === 0 ? (
                       <span className="rounded-full bg-stone-100 px-1.5 py-0.5">בלי הכשרה</span>
                     ) : mission.qualifications.map((qualification) => (
@@ -888,6 +959,29 @@ export function Assignments() {
           )
         })}
       </aside>
+
+      {editor === 'available' && (
+        <PopupComponent title="מי פנוי?" onClose={closeEditor}>
+          <div dir="rtl" className="flex flex-col gap-4">
+            <h2 className="m-0 text-base font-semibold text-emerald-950">מי פנוי?</h2>
+            {availableMembers.length === 0 ? (
+              <p className="m-0 text-sm text-emerald-800">אין פנויים כרגע</p>
+            ) : (
+              <>
+                <p className="m-0 text-sm font-medium text-emerald-900">{availableMembers.length} פנויים</p>
+                <div className="grid max-h-[min(22rem,50dvh)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain">
+                  {availableMembers.map((member) => (
+                    <div key={member.name} className="rounded-2xl border border-emerald-100 bg-emerald-50/60 px-3 py-2">
+                      <p className="m-0 text-sm font-medium text-emerald-950">{member.name}</p>
+                      {member.rank ? <p className="m-0 mt-0.5 text-xs text-emerald-800">{member.rank}</p> : null}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </PopupComponent>
+      )}
 
       {editor === 'insert' && (
         <PopupComponent title="הוספה" onClose={closeEditor}>
@@ -918,11 +1012,11 @@ export function Assignments() {
               blockedNames={blockedNames}
               picked={pickedUsers}
               limit={insertLimit}
-              needed={pickedMission?.requiredMembers ?? null}
+              needed={pickedMission?.maxMembers ?? null}
               onToggle={(name) => togglePicked(name, insertLimit)}
             />
             {notice && <p className={`m-0 text-sm font-medium ${notice.tone === 'error' ? 'text-red-700' : 'text-emerald-800'}`}>{notice.text}</p>}
-            <button type="button" disabled={pending || !pickedMission || pickedUsers.length !== pickedMission.requiredMembers} onClick={() => { void saveInsert() }} className="rounded-2xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
+            <button type="button" disabled={pending || !pickedMission || pickedUsers.length < 1 || insertAssigned + pickedUsers.length > pickedMission.maxMembers} onClick={() => { void saveInsert() }} className="rounded-2xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
               {pending ? 'מוסיף...' : 'הוספה'}
             </button>
           </div>
@@ -940,9 +1034,40 @@ export function Assignments() {
               blockedNames={blockedNames}
               picked={pickedUsers}
               limit={changeLimit}
-              needed={selectedMission.mission.requiredMembers}
+              needed={selectedMission.mission.maxMembers}
               onToggle={(name) => togglePicked(name, changeLimit)}
             />
+            {missionAssignments.length > 1 && (
+              <ChoiceList label="שעות">
+                {missionAssignments.map((slot) => (
+                  <button
+                    key={slotKey(slot)}
+                    type="button"
+                    onClick={() => {
+                      setSelectedSlot(slotKey(slot))
+                      setStartHour(slot.startHour || selectedMission.mission.startHour)
+                      setEndHour(slot.endHour || selectedMission.mission.endHour)
+                    }}
+                    className={choiceClass(slotKey(slot) === (chosen ? slotKey(chosen) : ''))}
+                  >
+                    {slot.memberName || 'ללא משתמש'}
+                    <span className="mt-1 block text-xs" dir="ltr">{slot.startHour}–{slot.endHour}</span>
+                  </button>
+                ))}
+              </ChoiceList>
+            )}
+            {chosen?.id && (
+              <div className="grid grid-cols-2 gap-2">
+                <div className="flex min-w-0 flex-col gap-2 text-sm font-medium text-emerald-900">
+                  התחלה
+                  <TimeSwipe compact value={startHour} disabled={pending} onChange={setStartHour} />
+                </div>
+                <div className="flex min-w-0 flex-col gap-2 text-sm font-medium text-emerald-900">
+                  סיום
+                  <TimeSwipe compact value={endHour} disabled={pending} onChange={setEndHour} />
+                </div>
+              </div>
+            )}
             {notice && <p className={`m-0 text-sm font-medium ${notice.tone === 'error' ? 'text-red-700' : 'text-emerald-800'}`}>{notice.text}</p>}
             <button type="button" disabled={pending} onClick={() => { void saveChange() }} className="rounded-2xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
               {pending ? 'שומר...' : 'שמירה'}

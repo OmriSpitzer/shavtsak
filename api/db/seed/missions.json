@@ -310,7 +310,7 @@
   "_id": {
     "$oid": "674c0000000000000000000c"
   },
-  "name": "תפוז - עם שחר",
+  "name": "תפוז - לפנות בוקר",
   "jobId": "674d00000000000000000001",
   "startDate": "2026-12-10",
   "endDate": "2027-01-14",
@@ -396,8 +396,8 @@
   },
   "name": "כרמל א'",
   "jobId": "674d00000000000000000004",
-  "startDate": "2026-12-10",
-  "endDate": "2027-01-14",
+  "startDate": "2026-12-11",
+  "endDate": "2026-12-13",
   "weekdays": [
     0,
     1,
@@ -407,9 +407,9 @@
     5,
     6
   ],
-  "requiredMembers": 2,
-  "startHour": "17:00",
-  "endHour": "17:00",
+  "requiredMembers": 3,
+  "startHour": "10:00",
+  "endHour": "10:00",
   "minRank": "חייל",
   "maxRank": "חייל",
   "qualifications": [
@@ -424,8 +424,8 @@
   },
   "name": "מפקד כרמל א'",
   "jobId": "674d00000000000000000005",
-  "startDate": "2026-12-10",
-  "endDate": "2027-01-14",
+  "startDate": "2026-12-11",
+  "endDate": "2026-12-13",
   "weekdays": [
     0,
     1,
@@ -436,8 +436,8 @@
     6
   ],
   "requiredMembers": 1,
-  "startHour": "17:00",
-  "endHour": "17:00",
+  "startHour": "10:00",
+  "endHour": "10:00",
   "minRank": "מפקד",
   "maxRank": "מ״מ",
   "qualifications": [
@@ -463,7 +463,7 @@
     5,
     6
   ],
-  "requiredMembers": 3,
+  "requiredMembers": 2,
   "startHour": "07:30",
   "endHour": "22:00",
   "minRank": "חייל",
@@ -646,7 +646,8 @@
   "_id": {
     "$oid": "6b1adb7ddd8ac4bc32336c9a"
   },
-  "name": "כרמל ב'",
+  "name": "כרמל ב' - לילה",
+  "preferLastPatrol": true,
   "jobId": "674d00000000000000000004",
   "startDate": "2026-12-10",
   "endDate": "2027-01-14",
@@ -659,9 +660,9 @@
     5,
     6
   ],
-  "requiredMembers": 2,
-  "startHour": "17:00",
-  "endHour": "17:00",
+  "requiredMembers": 3,
+  "startHour": "21:00",
+  "endHour": "05:00",
   "minRank": "חייל",
   "maxRank": "חייל",
   "qualifications": [
@@ -674,10 +675,38 @@
   "_id": {
     "$oid": "6b1adb7ddd8ac4bc32336c9b"
   },
-  "name": "מפקד כרמל ב'",
+  "name": "מפקד כרמל ב' - לילה",
   "jobId": "674d00000000000000000005",
+  "startDate": "2026-12-11",
+  "endDate": "2026-12-13",
+  "weekdays": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "requiredMembers": 1,
+  "startHour": "21:00",
+  "endHour": "05:00",
+  "minRank": "מפקד",
+  "maxRank": "מ״מ",
+  "qualifications": [
+    "מפקד כיתת כוננות"
+  ],
+  "requireBreak": false,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b1ae4bb53505ff15fe17735"
+  },
+  "name": "נהג סוואנה",
+  "jobId": "674d00000000000000000010",
   "startDate": "2026-12-10",
-  "endDate": "2027-01-14",
+  "endDate": "2026-12-14",
   "weekdays": [
     0,
     1,
@@ -690,6 +719,118 @@
   "requiredMembers": 1,
   "startHour": "17:00",
   "endHour": "17:00",
+  "minRank": "חייל",
+  "maxRank": "מ״מ",
+  "qualifications": [],
+  "requireBreak": false,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b1d3697799599b2c8db50ea"
+  },
+  "name": "כרמל ב' - בוקר",
+  "preferLastPatrol": true,
+  "jobId": "674d00000000000000000004",
+  "startDate": "2026-12-10",
+  "endDate": "2027-01-14",
+  "weekdays": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "requiredMembers": 3,
+  "startHour": "05:00",
+  "endHour": "13:00",
+  "minRank": "חייל",
+  "maxRank": "חייל",
+  "qualifications": [
+    "כיתת כוננות"
+  ],
+  "requireBreak": false,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b1d36bd799599b2c8db50eb"
+  },
+  "name": "כרמל ב' - צהריים",
+  "preferLastPatrol": true,
+  "jobId": "674d00000000000000000004",
+  "startDate": "2026-12-10",
+  "endDate": "2027-01-14",
+  "weekdays": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "requiredMembers": 3,
+  "startHour": "13:00",
+  "endHour": "21:00",
+  "minRank": "חייל",
+  "maxRank": "חייל",
+  "qualifications": [
+    "כיתת כוננות"
+  ],
+  "requireBreak": false,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b1d36d5799599b2c8db50ec"
+  },
+  "name": "מפקד כרמל ב' - בוקר",
+  "jobId": "674d00000000000000000005",
+  "startDate": "2026-12-11",
+  "endDate": "2026-12-13",
+  "weekdays": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "requiredMembers": 1,
+  "startHour": "05:00",
+  "endHour": "13:00",
+  "minRank": "מפקד",
+  "maxRank": "מ״מ",
+  "qualifications": [
+    "מפקד כיתת כוננות"
+  ],
+  "requireBreak": false,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b1d36e4799599b2c8db50ed"
+  },
+  "name": "מפקד כרמל ב' - צהריים",
+  "jobId": "674d00000000000000000005",
+  "startDate": "2026-12-11",
+  "endDate": "2026-12-13",
+  "weekdays": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "requiredMembers": 1,
+  "startHour": "13:00",
+  "endHour": "21:00",
   "minRank": "מפקד",
   "maxRank": "מ״מ",
   "qualifications": [

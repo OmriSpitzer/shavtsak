@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEv
 import { faCheck, faDownload, faFileExport, faFileImport, faPen, faPlus, faSquareCheck, faTrash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { exportUsersExcel, readFirstSheet } from '@shared/excelFuncs.ts'
-import { type DayStatus, type DirectoryUser } from '@shared/systemTypes.tsx'
+import { type DirectoryUser } from '@shared/systemTypes.tsx'
 
 import { listQualifications, listRanks } from '../../services/jobService.tsx'
 import { createUser, deleteUser, importStatuses, importUsers, listUsers, updateUser } from '../../services/userService.tsx'
@@ -24,12 +24,6 @@ function formatUpdatedAt(value: string): string {
   const hour = String(date.getHours()).padStart(2, '0')
   const minute = String(date.getMinutes()).padStart(2, '0')
   return `${date.getDate()}/${date.getMonth() + 1} ${hour}:${minute}`
-}
-
-function showDate(value: string): string {
-  const [year, month, day] = value.split('-')
-  if (!year || !month || !day) return value
-  return `${day}.${month}.${year}`
 }
 
 type FilePhase = 'idle' | 'downloading' | 'done'
@@ -64,7 +58,7 @@ export function Users() {
   const [name, setName] = useState('')
   const [rank, setRank] = useState('')
   const [qualifications, setQualifications] = useState<string[]>([])
-  const [days, setDays] = useState<Record<string, DayStatus>>({})
+  const [outsideCatalog, setOutsideCatalog] = useState<string[]>([])
   const [formError, setFormError] = useState<string | null>(null)
   const [deleteStep, setDeleteStep] = useState<0 | 1>(0)
   const [pending, setPending] = useState(false)
@@ -191,7 +185,7 @@ export function Users() {
     setName('')
     setRank('')
     setQualifications([])
-    setDays({})
+    setOutsideCatalog([])
     setFormError(null)
   }
 
@@ -206,7 +200,7 @@ export function Users() {
     setName(person.name)
     setRank(person.rank ?? '')
     setQualifications([...person.qualifications])
-    setDays({ ...(person.days ?? {}) })
+    setOutsideCatalog(person.qualifications.filter((item) => !catalog.includes(item)))
     setFormError(null)
     setNotice(null)
     setDeleteStep(0)
@@ -221,9 +215,7 @@ export function Users() {
     ))
   }
 
-  const setDay = (day: string, status: DayStatus) => {
-    setDays((current) => ({ ...current, [day]: status }))
-  }
+  const choices = [...new Set([...catalog, ...outsideCatalog])].sort((left, right) => left.localeCompare(right, 'he'))
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -235,8 +227,8 @@ export function Users() {
     const update = {
       name: name.trim(),
       rank: rank === '' ? null : rank,
-      qualifications: catalog.filter((item) => qualifications.includes(item)),
-      days,
+      qualifications: choices.filter((item) => qualifications.includes(item)),
+      days: {},
     }
     setPending(true)
     setFormError(null)
@@ -468,11 +460,11 @@ export function Users() {
             </label>
             <fieldset className="flex flex-col gap-2 border-0 p-0">
               <legend className="text-sm font-medium text-emerald-900">הכשרות</legend>
-              {catalog.length === 0 ? (
+              {choices.length === 0 ? (
                 <p className="m-0 text-sm text-emerald-800">אין הכשרות</p>
               ) : (
                 <div className="flex flex-wrap gap-2">
-                  {catalog.map((item) => (
+                  {choices.map((item) => (
                     <button key={item} type="button" disabled={pending} onClick={() => toggleQualification(item)} className={choiceClass(qualifications.includes(item))}>
                       {item}
                     </button>
@@ -480,22 +472,6 @@ export function Users() {
                 </div>
               )}
             </fieldset>
-            {Object.keys(days).length > 0 && (
-              <fieldset className="flex flex-col gap-2 border-0 p-0">
-                <legend className="text-sm font-medium text-emerald-900">ימים</legend>
-                <div className="flex max-h-48 flex-col gap-1 overflow-y-auto">
-                  {Object.keys(days).sort().map((day) => (
-                    <div key={day} className="flex items-center justify-between gap-2">
-                      <span className="text-sm text-emerald-950" dir="ltr">{showDate(day)}</span>
-                      <div className="flex gap-1">
-                        <button type="button" disabled={pending} onClick={() => setDay(day, 'miluim')} className={choiceClass(days[day] === 'miluim')}>מילואים</button>
-                        <button type="button" disabled={pending} onClick={() => setDay(day, 'home')} className={choiceClass(days[day] === 'home')}>בית</button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </fieldset>
-            )}
             {formError && <p className="m-0 text-sm font-medium text-red-700">{formError}</p>}
             <Button type="submit" disabled={pending || name.trim() === ''}>
               {pending ? 'שומר...' : 'שמירה'}

@@ -5,6 +5,8 @@ export type AssignmentDocument = {
   memberId: string
   jobId: string
   day?: string
+  startHour?: string
+  endHour?: string
   done: boolean
   timestamp: Date
 };
@@ -23,6 +25,8 @@ const assignments = new Schema<AssignmentDocument, AssignmentModel>({
   memberId: { type: String, required: true },
   jobId: { type: String, required: true },
   day: { type: String },
+  startHour: { type: String },
+  endHour: { type: String },
   done: { type: Boolean, required: true, default: false },
   timestamp: { type: Date, required: true, default: Date.now },
 }, { collection: 'assignments' });

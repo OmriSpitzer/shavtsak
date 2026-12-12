@@ -10,18 +10,34 @@ export type MissionDocument = {
   endDate: string
   weekdays: Weekday[]
   requiredMembers: number
+  minMembers: number
+  maxMembers: number
   startHour: string
   endHour: string
   minRank: string
   maxRank: string
   qualifications: string[]
   requireBreak: boolean
+  preferLastPatrol: boolean
 };
 
 // Lean mission document as returned by Missions.find*.lean()
 export type MissionLean = MissionDocument & {
   _id: unknown
 };
+
+// Minimum the scheduler fills, and maximum a hand add may reach.
+// A stored mission that has only requiredMembers uses that count for both.
+export function memberCounts(source: { minMembers?: unknown, maxMembers?: unknown, requiredMembers?: unknown }): { minMembers: number, maxMembers: number } | null {
+  const count = (value: unknown): number | null => (
+    typeof value === 'number' && Number.isInteger(value) && value >= 1 ? value : null
+  );
+  const minMembers = count(source.minMembers) ?? count(source.requiredMembers);
+  if (minMembers === null) return null;
+  const statedMax = count(source.maxMembers);
+  if (statedMax !== null && statedMax < minMembers) return null;
+  return { minMembers, maxMembers: statedMax ?? minMembers };
+}
 
 // Mission class
 export class Mission {
@@ -31,13 +47,15 @@ export class Mission {
   readonly startDate: string;
   readonly endDate: string;
   readonly weekdays: Weekday[];
-  readonly requiredMembers: number;
+  readonly minMembers: number;
+  readonly maxMembers: number;
   readonly startHour: string;
   readonly endHour: string;
   readonly minRank: string;
   readonly maxRank: string;
   readonly qualifications: string[];
   readonly requireBreak: boolean;
+  readonly preferLastPatrol: boolean;
 
   constructor(body: unknown) {
     if (!body || typeof body !== 'object') throw new TypeError('mission is invalid');
@@ -49,12 +67,15 @@ export class Mission {
       endDate?: unknown
       weekdays?: unknown
       requiredMembers?: unknown
+      minMembers?: unknown
+      maxMembers?: unknown
       startHour?: unknown
       endHour?: unknown
       minRank?: unknown
       maxRank?: unknown
       qualifications?: unknown
       requireBreak?: unknown
+      preferLastPatrol?: unknown
     };
     if (typeof data.name !== 'string' || data.name.trim() === '') throw new TypeError('mission is invalid');
     if (typeof data.jobId !== 'string' || data.jobId.trim() === '') throw new TypeError('mission is invalid');
@@ -63,25 +84,28 @@ export class Mission {
     if (!Array.isArray(days) || days.length === 0 || days.some((day) => !this.isWeekday(day))) throw new TypeError('mission is invalid');
     const weekdays = WEEKDAYS.filter((day) => days.includes(day));
     if (weekdays.length !== new Set(days).size) throw new TypeError('mission is invalid');
-    const requiredMembers = data.requiredMembers;
-    if (typeof requiredMembers !== 'number' || !Number.isInteger(requiredMembers) || requiredMembers < 1) throw new TypeError('mission is invalid');
+    const counts = memberCounts(data);
+    if (!counts) throw new TypeError('mission is invalid');
     if (!this.isClock(data.startHour) || !this.isClock(data.endHour)) throw new TypeError('mission is invalid');
     if (!this.isRank(data.minRank) || !this.isRank(data.maxRank)) throw new TypeError('mission is invalid');
     if (!Array.isArray(data.qualifications) || data.qualifications.some((item) => typeof item !== 'string')) throw new TypeError('mission is invalid');
     if (data.requireBreak !== undefined && typeof data.requireBreak !== 'boolean') throw new TypeError('mission is invalid');
+    if (data.preferLastPatrol !== undefined && typeof data.preferLastPatrol !== 'boolean') throw new TypeError('mission is invalid');
     this.id = data._id == null ? '' : String(data._id);
     this.name = data.name.trim();
     this.jobId = data.jobId.trim();
     this.startDate = data.startDate;
     this.endDate = data.endDate;
     this.weekdays = weekdays;
-    this.requiredMembers = requiredMembers;
+    this.minMembers = counts.minMembers;
+    this.maxMembers = counts.maxMembers;
     this.startHour = data.startHour;
     this.endHour = data.endHour;
     this.minRank = data.minRank.trim();
     this.maxRank = data.maxRank.trim();
     this.qualifications = [...new Set(data.qualifications.map((item) => item.trim()).filter((item) => item !== ''))];
     this.requireBreak = data.requireBreak ?? true;
+    this.preferLastPatrol = data.preferLastPatrol === true;
   }
 
   toDocument(): MissionDocument {
@@ -91,13 +115,16 @@ export class Mission {
       startDate: this.startDate,
       endDate: this.endDate,
       weekdays: this.weekdays,
-      requiredMembers: this.requiredMembers,
+      requiredMembers: this.minMembers,
+      minMembers: this.minMembers,
+      maxMembers: this.maxMembers,
       startHour: this.startHour,
       endHour: this.endHour,
       minRank: this.minRank,
       maxRank: this.maxRank,
       qualifications: this.qualifications,
       requireBreak: this.requireBreak,
+      preferLastPatrol: this.preferLastPatrol,
     };
   }
 
@@ -110,13 +137,15 @@ export class Mission {
       startDate: this.startDate,
       endDate: this.endDate,
       weekdays: this.weekdays,
-      requiredMembers: this.requiredMembers,
+      minMembers: this.minMembers,
+      maxMembers: this.maxMembers,
       startHour: this.startHour,
       endHour: this.endHour,
       minRank: this.minRank,
       maxRank: this.maxRank,
       qualifications: this.qualifications,
       requireBreak: this.requireBreak,
+      preferLastPatrol: this.preferLastPatrol,
     };
   }
 
@@ -162,12 +191,15 @@ const missions = new Schema<MissionDocument>({
     },
   },
   requiredMembers: { type: Number, required: true },
+  minMembers: { type: Number },
+  maxMembers: { type: Number },
   startHour: { type: String, required: true },
   endHour: { type: String, required: true },
   minRank: { type: String, required: true },
   maxRank: { type: String, required: true },
   qualifications: { type: [String], default: [] },
   requireBreak: { type: Boolean, default: true },
+  preferLastPatrol: { type: Boolean, default: false },
 }, { collection: 'missions' });
 
 export const Missions = model<MissionDocument>('Missions', missions);

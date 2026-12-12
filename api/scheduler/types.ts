@@ -39,13 +39,14 @@ export type SchedulerJob = {
   name: string
   fairnessJobId: string
   days: string[]
-  requiredMembers: number
+  minMembers: number
   startHour: string
   endHour: string
   minRank: string
   maxRank: string
   qualifications: string[]
   requireBreak: boolean
+  preferLastPatrol: boolean
 };
 
 export type SchedulerAssignment = {
@@ -54,6 +55,8 @@ export type SchedulerAssignment = {
   day: string
   slot: number
   done: boolean
+  startHour?: string
+  endHour?: string
 };
 
 export type SchedulerRank = {
@@ -84,7 +87,10 @@ export type StoredJob = {
   maxRank: string
   qualifications?: string[]
   requireBreak?: boolean
+  preferLastPatrol?: boolean
   requiredMembers?: number
+  minMembers?: number
+  maxMembers?: number
 };
 
 export type StoredUser = {
@@ -105,6 +111,8 @@ export type StoredAssignment = {
   memberId: string
   jobId: string
   day?: string
+  startHour?: string
+  endHour?: string
   timestamp?: Date | string
 };
 

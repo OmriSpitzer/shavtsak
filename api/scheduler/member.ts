@@ -81,6 +81,9 @@ export class Member {
 
     if (status === 'miluim') return { start, end };
 
+    // No cut was carried from the previous report, so the person is present the whole day.
+    if ((status === 'go' || status === 'return') && hour === 0) return { start, end };
+
     // Calculate the the member's cutted time
     const cut = dayTimeToMiliseconds(day, `${String(hour).padStart(2, '0')}:00`);
     if (cut >= end || cut <= start) return null;

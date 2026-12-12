@@ -61,7 +61,7 @@ app.use((error, _req, res, next) => {
 
 let server;
 try {
-  console.log(" -"*100)
+  console.log(" -".repeat(10))
   console.log("Starting server...");
 
   // Check if MongoDB URI is set
@@ -85,7 +85,7 @@ try {
   process.on('SIGTERM', () => {
     void shutdown(server);
   });
-  console.log(" -"*100)
+
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);

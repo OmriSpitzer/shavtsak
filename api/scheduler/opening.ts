@@ -31,6 +31,7 @@ export class Opening {
     readonly qualifications: readonly string[],
     readonly requireBreak: boolean,
     readonly fairnessJobId: string,
+    readonly preferLastPatrol = false,
   ) {}
 
   range(): TimeRange | null {

@@ -1,1212 +1,1532 @@
-[
-  {
-    "_id": "6b171b61b5eb5f03382bf53b",
-    "name": "ניב נבעה",
-    "rank": "מ״מ",
-    "qualifications": [
-      "מפקד סיור",
-      "מפקד כיתת כוננות",
-      "קצין מוצב"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf53c",
-    "name": "דור כהן",
-    "rank": "מפקד",
-    "qualifications": [
-      "מפקד סיור",
-      "מפקד כיתת כוננות"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf53d",
-    "name": "אור ברומפמן",
-    "rank": "סמל",
-    "qualifications": [
-      "מפקד סיור",
-      "מפקד כיתת כוננות",
-      "קצין מוצב"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf53e",
-    "name": "גיל יעקב",
-    "rank": "מפקד",
-    "qualifications": [
-      "מפקד סיור",
-      "מפקד כיתת כוננות",
-      "קצין מוצב"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf53f",
-    "name": "ברוך חי אשרוב",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf540",
-    "name": "רועי בראונשטיין",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf541",
-    "name": "עדיה גילו",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf542",
-    "name": "אלכס (סבק) גלסטיאן",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf543",
-    "name": "גיא לוי",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf544",
-    "name": "ישראל כהן",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf545",
-    "name": "רותם כהן",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf546",
-    "name": "יואב אנדי",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf547",
-    "name": "איליה קלרמן",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf548",
-    "name": "שני שחר",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf549",
-    "name": "שקד שחר",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf54a",
-    "name": "יקיר סקורי",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf54b",
-    "name": "אילן טללה",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf54c",
-    "name": "יוסי טרוזמן",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf54d",
-    "name": "שירי מדרי",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf54e",
-    "name": "שי קלברינו",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf54f",
-    "name": "רפאל ניסים",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf550",
-    "name": "לרה צ'סקידוב",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf551",
-    "name": "ג'ואמיס אוסאמה",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf552",
-    "name": "טל ג'ובני",
-    "rank": "מ״מ",
-    "qualifications": [
-      "מפקד סיור",
-      "מפקד כיתת כוננות",
-      "קצין מוצב"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf553",
-    "name": "נועה גורפינקל",
-    "rank": "סמל",
-    "qualifications": [
-      "מפקד סיור",
-      "מפקד כיתת כוננות",
-      "קצין מוצב"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf554",
-    "name": "טל בן שעיה",
-    "rank": "מפקד",
-    "qualifications": [
-      "מפקד סיור",
-      "מפקד כיתת כוננות"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf555",
-    "name": "ניקולאי סידורצ'וק",
-    "rank": "מפקד",
-    "qualifications": [
-      "מפקד סיור",
-      "מפקד כיתת כוננות"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf556",
-    "name": "אדם בנימין",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf557",
-    "name": "אנואר כיסראוי",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf558",
-    "name": "לינוי מוסטוב",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf559",
-    "name": "וואסים וואהב",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf55a",
-    "name": "טל גולדמן",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf55b",
-    "name": "רועי שושלב",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf55c",
-    "name": "רז פטל",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf55d",
-    "name": "יאווה קולפין",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf55e",
-    "name": "ארני קון",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf55f",
-    "name": "עופרי גורן",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf560",
-    "name": "טליה קרספיל",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf561",
-    "name": "שיר אל דדון",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf562",
-    "name": "לירז סוויסה",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf563",
-    "name": "טל סטילר",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf564",
-    "name": "אדריאל אוחנה",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf565",
-    "name": "אגם זייתון",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf566",
-    "name": "מישל זרובליוב",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf567",
-    "name": "שני שולמן",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf568",
-    "name": "עמית כהן",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf569",
-    "name": "ליהי נפתלי",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf56a",
-    "name": "אלמה גוריה מור",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf56b",
-    "name": "עדי עזרא",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf56c",
-    "name": "יותם שפירא",
-    "rank": "מ״מ",
-    "qualifications": [
-      "מפקד סיור",
-      "מפקד כיתת כוננות",
-      "קצין מוצב"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf56d",
-    "name": "שירה קובץ",
-    "rank": "סמל",
-    "qualifications": [
-      "מפקד סיור",
-      "מפקד כיתת כוננות",
-      "קצין מוצב"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf56e",
-    "name": "ניצן אמיר",
-    "rank": "מפקד",
-    "qualifications": [
-      "מפקד סיור",
-      "מפקד כיתת כוננות",
-      "קצין מוצב"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf56f",
-    "name": "אלכסנדרה שפירו",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf570",
-    "name": "סיף אבו חמדה",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf571",
-    "name": "יבגניה ביליק",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf572",
-    "name": "הדר זיקרי",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf573",
-    "name": "יזאן אל סאחלי",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf574",
-    "name": "אדר שמחה אוחנה",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf575",
-    "name": "איתי נגאוקר",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf576",
-    "name": "רפאלה שטרנה רימון",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf577",
-    "name": "ירין שרה חן",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf578",
-    "name": "אברהם אביטבול",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf579",
-    "name": "אלישע קנר",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf57a",
-    "name": "איתמר אורגנג'י",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  },
-  {
-    "_id": "6b171b61b5eb5f03382bf57b",
-    "name": "תהילה נעמי שוקט",
-    "rank": "חייל",
-    "qualifications": [
-      "שמירה",
-      "סיור",
-      "כיתת כוננות",
-      "תורן רספ",
-      "מטבח"
-    ],
-    "status": "home",
-    "status_timestamp": null,
-    "status_tomorrow": "home",
-    "status_tomorrow_hours": 0,
-    "status_day_after_tomorrow": "home",
-    "status_day_after_tomorrow_hours": 0,
-    "__v": 0
-  }
-]
+[{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf53b"
+  },
+  "name": "ניב נבעה",
+  "rank": "מ״מ",
+  "qualifications": [
+    "מפקד סיור",
+    "מפקד כיתת כוננות",
+    "קצין מוצב"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf53c"
+  },
+  "name": "דור כהן",
+  "rank": "מפקד",
+  "qualifications": [
+    "מפקד סיור",
+    "מפקד כיתת כוננות"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf53d"
+  },
+  "name": "אור ברומפמן",
+  "rank": "סמל",
+  "qualifications": [
+    "מפקד סיור",
+    "מפקד כיתת כוננות",
+    "קצין מוצב"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf53e"
+  },
+  "name": "גיל יעקב",
+  "rank": "מפקד",
+  "qualifications": [
+    "מפקד סיור",
+    "מפקד כיתת כוננות",
+    "קצין מוצב"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "return",
+  "status_tomorrow_hours": 12,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf53f"
+  },
+  "name": "ברוך חי אשרוב",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf540"
+  },
+  "name": "רועי בראונשטיין",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf541"
+  },
+  "name": "עדיה גילו",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf542"
+  },
+  "name": "אלכס (סבק) גלסטיאן",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf543"
+  },
+  "name": "גיא לוי",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf544"
+  },
+  "name": "ישראל כהן",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf545"
+  },
+  "name": "רותם כהן",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf546"
+  },
+  "name": "יואב אנדי",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf547"
+  },
+  "name": "איליה קלרמן",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf548"
+  },
+  "name": "שני שחר",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf549"
+  },
+  "name": "שקד שחר",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf54a"
+  },
+  "name": "יקיר סקורי",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf54b"
+  },
+  "name": "אילן טללה",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf54c"
+  },
+  "name": "יוסי טרוזמן",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf54d"
+  },
+  "name": "שירי מדרי",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf54e"
+  },
+  "name": "שי קלברינו",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf54f"
+  },
+  "name": "רפאל ניסים",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf550"
+  },
+  "name": "לרה צ'סקידוב",
+  "rank": "מפקד",
+  "qualifications": [
+    "מפקד כיתת כוננות",
+    "מפקד סיור"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf551"
+  },
+  "name": "ג'ואמיס אוסאמה",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf552"
+  },
+  "name": "טל ג'ובני",
+  "rank": "מ״מ",
+  "qualifications": [
+    "מפקד סיור",
+    "מפקד כיתת כוננות",
+    "קצין מוצב"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf553"
+  },
+  "name": "נועה גורפינקל",
+  "rank": "סמל",
+  "qualifications": [
+    "מפקד סיור",
+    "מפקד כיתת כוננות",
+    "קצין מוצב"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf554"
+  },
+  "name": "טל בן שעיה",
+  "rank": "מפקד",
+  "qualifications": [
+    "מפקד סיור",
+    "מפקד כיתת כוננות"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf555"
+  },
+  "name": "ניקולאי סידורצ'וק",
+  "rank": "מפקד",
+  "qualifications": [
+    "מפקד סיור",
+    "מפקד כיתת כוננות"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf556"
+  },
+  "name": "אדם בנימין",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf557"
+  },
+  "name": "אנואר כיסראוי",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf558"
+  },
+  "name": "לינוי מוסטוב",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf559"
+  },
+  "name": "וואסים וואהב",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf55a"
+  },
+  "name": "טל גולדמן",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf55b"
+  },
+  "name": "רועי שושלב",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf55c"
+  },
+  "name": "רז פטל",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": null,
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf55d"
+  },
+  "name": "יאווה קולפין",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf55e"
+  },
+  "name": "ארני קון",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf55f"
+  },
+  "name": "עופרי גורן",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf560"
+  },
+  "name": "טליה קרספיל",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf561"
+  },
+  "name": "שיר אל דדון",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf562"
+  },
+  "name": "לירז סוויסה",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf563"
+  },
+  "name": "טל סטילר",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf564"
+  },
+  "name": "אדריאל אוחנה",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf565"
+  },
+  "name": "אגם זייתון",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "return",
+  "status_tomorrow_hours": 12,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf566"
+  },
+  "name": "מישל זרובליוב",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf567"
+  },
+  "name": "שני שולמן",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf568"
+  },
+  "name": "עמית כהן",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "return",
+  "status_tomorrow_hours": 12,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf569"
+  },
+  "name": "ליהי נפתלי",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf56a"
+  },
+  "name": "אלמה גוריה מור",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf56b"
+  },
+  "name": "עדי עזרא",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf56c"
+  },
+  "name": "יותם שפירא",
+  "rank": "מ״מ",
+  "qualifications": [
+    "מפקד סיור",
+    "מפקד כיתת כוננות",
+    "קצין מוצב"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf56d"
+  },
+  "name": "שירה קובץ",
+  "rank": "סמל",
+  "qualifications": [
+    "מפקד סיור",
+    "מפקד כיתת כוננות",
+    "קצין מוצב"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf56e"
+  },
+  "name": "ניצן אמיר",
+  "rank": "חייל",
+  "qualifications": [
+    "כיתת כוננות",
+    "מטבח",
+    "סיור",
+    "שמירה",
+    "תורן רספ"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf56f"
+  },
+  "name": "אלכסנדרה שפירו",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf570"
+  },
+  "name": "סיף אבו חמדה",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf571"
+  },
+  "name": "יבגניה ביליק",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf572"
+  },
+  "name": "הדר זיקרי",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf573"
+  },
+  "name": "יזאן אל סאחלי",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf574"
+  },
+  "name": "אדר שמחה אוחנה",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf575"
+  },
+  "name": "איתי נגאוקר",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf576"
+  },
+  "name": "רפאלה שטרנה רימון",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf577"
+  },
+  "name": "ירין שרה חן",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "return",
+  "status_tomorrow_hours": 12,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf578"
+  },
+  "name": "אברהם אביטבול",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf579"
+  },
+  "name": "אלישע קנר",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf57a"
+  },
+  "name": "איתמר אורגנג'י",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "miluim",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "miluim",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "miluim",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6b171b61b5eb5f03382bf57b"
+  },
+  "name": "תהילה נעמי שוקט",
+  "rank": "חייל",
+  "qualifications": [
+    "שמירה",
+    "סיור",
+    "כיתת כוננות",
+    "תורן רספ",
+    "מטבח"
+  ],
+  "status": "home",
+  "status_hours": 0,
+  "status_timestamp": {
+    "$date": "2026-12-12T18:44:16.964Z"
+  },
+  "status_tomorrow": "home",
+  "status_tomorrow_hours": 0,
+  "status_day_after_tomorrow": "home",
+  "status_day_after_tomorrow_hours": 0,
+  "__v": 0
+}]
