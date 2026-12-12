@@ -246,7 +246,7 @@ export class AssignmentManager {
     }
     const eligibility = new Eligibility(context.rankIds);
     const dayStatus = member.dutyStatus(opening.day);
-    if (!eligibility.isAllowed(member, opening) || dayStatus !== 'miluim') {
+    if (!eligibility.isAllowed(member, opening, true) || dayStatus !== 'miluim') {
       throw new AssignmentEditError(400, 'not_eligible', 'המשתמש לא עומד בתנאי השיבוץ');
     }
   }
