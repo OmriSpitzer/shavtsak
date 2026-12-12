@@ -22,3 +22,40 @@ body {
   background: #6ee7b7;
   color: #064e3b;
 }
+
+.loader-letter {
+  display: inline-block;
+  animation: loader-bounce 1.4s ease-in-out infinite;
+}
+
+.loader-ring {
+  transform-origin: center;
+  animation: loader-spin 1.4s linear infinite;
+}
+
+.loader-arc {
+  stroke-dasharray: 14 100;
+}
+
+@keyframes loader-bounce {
+  0%, 55%, 100% { transform: translateY(0) rotate(0deg); }
+  12% { transform: translateY(-0.55em) rotate(-10deg); }
+  24% { transform: translateY(0) rotate(5deg); }
+  32% { transform: translateY(-0.12em) rotate(0deg); }
+}
+
+@keyframes loader-spin {
+  to { transform: rotate(1turn); }
+}
+
+.loader-still .loader-letter,
+.loader-still .loader-ring {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-letter,
+  .loader-ring {
+    animation: none;
+  }
+}

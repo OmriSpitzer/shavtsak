@@ -44,6 +44,27 @@ export const changeAssignment = async (id: string, memberId: string): Promise<Sc
   })
 }
 
+export const retimeAssignment = async (id: string, startHour: string, endHour: string): Promise<ScheduleData> => {
+  return request<ScheduleData>(`/schedule/assignment/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ startHour, endHour }),
+  })
+}
+
 export const deleteAssignment = async (id: string): Promise<ScheduleData> => {
   return request<ScheduleData>(`/schedule/assignment/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
+export type AvailableMember = {
+  name: string
+  rank: string
+}
+
+export const getAvailableMembers = async (): Promise<AvailableMember[]> => {
+  const body = await request<AvailableMember[] | string[]>('/schedule/available')
+  return body.flatMap((item) => {
+    if (typeof item === 'string') return item ? [{ name: item, rank: '' }] : []
+    if (!item?.name) return []
+    return [{ name: item.name, rank: item.rank ?? '' }]
+  })
 }

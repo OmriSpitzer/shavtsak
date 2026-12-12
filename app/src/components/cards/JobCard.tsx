@@ -51,8 +51,8 @@ export function JobCard({
             <div className="flex items-start justify-between gap-2">
               <span className="shrink-0 font-medium text-emerald-700">שיבוץ</span>
               <span className="text-end">
-                <span className="block">{job.requiredMembers} נדרשים · {job.minRank}–{job.maxRank}</span>
-                <span className="block">{job.qualifications.length > 0 ? job.qualifications.join(', ') : 'ללא הכשרות'} · {job.requireBreak ? 'הפסקה' : 'ללא הפסקה'}</span>
+                <span className="block">{job.minMembers === job.maxMembers ? job.minMembers : `${job.minMembers}–${job.maxMembers}`} נדרשים · {job.minRank}–{job.maxRank}</span>
+                <span className="block">{job.qualifications.length > 0 ? job.qualifications.join(', ') : 'ללא הכשרות'} · {job.requireBreak ? 'הפסקה' : 'ללא הפסקה'}{job.preferLastPatrol === true ? ' · על בסיס סיור שירד' : ''}</span>
               </span>
             </div>
           </div>

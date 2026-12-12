@@ -11,23 +11,36 @@ export class Fairness {
     return total / members.length;
   }
 
-  rank(cohort: readonly Member[], eligible: readonly Member[], jobId: string, range: TimeRange | null): Member[] {
+  // Rank the given members for a job
+  rank(
+    members: readonly Member[], eligible: readonly Member[],
+    jobId: string, range: TimeRange | null
+  ): Member[] {
     if (eligible.length === 0) return [];
 
     // Calculate the mean of the members who are in miluim and can do this job
-    const mean = this.mean(cohort, jobId);
+    const mean = this.mean(members, jobId);
 
-    // Furthest below the mean first, then rest closest to HOURS_AFTER_ASSIGNMENT, then weight and name
-    return [...eligible].sort((left, right) => {
-      const gap = (left.countOf(jobId) - mean) - (right.countOf(jobId) - mean);
+    let ranked = [...eligible];
+    ranked.sort((mem_l, mem_r) => {
+      // Sort by gap from the mean
+      const gap = (mem_l.countOf(jobId) - mean) - (mem_r.countOf(jobId) - mean);
       if (gap !== 0) return gap;
+
+      // Sort by rest distance
       if (range) {
-        const rest = left.restDistance(range) - right.restDistance(range);
+        const rest = mem_l.restDistance(range) - mem_r.restDistance(range);
         if (rest !== 0) return rest;
       }
-      if (left.weight !== right.weight) return right.weight - left.weight;
-      return left.name.localeCompare(right.name, HEBREW_COLLATION);
+
+      // Sort by weight
+      if (mem_l.weight !== mem_r.weight) return mem_r.weight - mem_l.weight;
+
+      // Sort by name
+      return mem_l.name.localeCompare(mem_r.name, HEBREW_COLLATION);
     });
+
+    return ranked;
   }
 
   // Choose a member to assign

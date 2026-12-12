@@ -1,6 +1,6 @@
 import { RANKS, scheduledDays, type Rank } from '../../shared/systemTypes.tsx';
 import { Assignments } from '../db/assignments.ts';
-import { Missions } from '../db/missions.ts';
+import { memberCounts, Missions } from '../db/missions.ts';
 import { MilitaryRanks } from '../db/militaryRanks.ts';
 import { Users } from '../db/users.ts';
 import { rankLevels } from '../globals.ts';
@@ -82,6 +82,35 @@ export class AssignmentManager {
         timestamp: AssignmentManager.dayStamp(day),
       },
     });
+  }
+
+  // Store a clock on one assignment. Hours that match the mission are cleared.
+  static async retime(id: string, startHour: string, endHour: string): Promise<void> {
+    if (!AssignmentManager.isClock(startHour) || !AssignmentManager.isClock(endHour)) {
+      throw new AssignmentEditError(400, 'bad_hours', 'השעות אינן תקינות');
+    }
+    const context = await AssignmentManager.loadContext();
+    const current = context.assignments.find((item) => String(item._id) === id);
+    if (!current) throw new AssignmentEditError(404, 'assignment_missing', 'השיבוץ לא נמצא');
+    const job = context.jobs.find((item) => String(item._id) === current.jobId);
+    if (!job) throw new AssignmentEditError(404, 'mission_missing', 'המשימה לא נמצאה');
+    const day = AssignmentManager.assignmentDay(current);
+    if (!day || !scheduledDays(job).includes(day)) throw new AssignmentEditError(400, 'mission_day', 'המשימה לא רצה ביום זה');
+    const user = context.users.find((item) => item.name === current.memberId);
+    if (!user) throw new AssignmentEditError(404, 'user_missing', 'המשתמש לא נמצא');
+    const member = AssignmentManager.toMember(user, context.rankIds);
+    if (!member) throw new AssignmentEditError(400, 'not_eligible', 'המשתמש לא עומד בתנאי השיבוץ');
+    AssignmentManager.creditOthers(member, context, id);
+    const same = startHour === job.startHour && endHour === job.endHour;
+    const opening = AssignmentManager.openingFor(job, day, 0, same ? undefined : { startHour, endHour });
+    AssignmentManager.assertEligible(member, opening, context);
+    const range = opening.range();
+    const done = range !== null && Date.now() >= range.end;
+    if (same) {
+      await Assignments.updateOne({ _id: current._id }, { $unset: { startHour: '', endHour: '' }, $set: { done } });
+      return;
+    }
+    await Assignments.updateOne({ _id: current._id }, { $set: { startHour, endHour, done } });
   }
 
   // Names that add or change would reject for this seat
@@ -166,21 +195,33 @@ export class AssignmentManager {
     }, rankId);
   }
 
-  // Convert a stored job to an opening
-  private static openingFor(job: StoredJob, day: string, slot: number): Opening {
+  // Convert a stored job to an opening. Hours override the mission clock for one assignment.
+  private static openingFor(job: StoredJob, day: string, slot: number, hours?: { startHour: string, endHour: string }): Opening {
     return new Opening(
       String(job._id),
       job.name,
       day,
       slot,
-      job.startHour,
-      job.endHour,
+      hours?.startHour ?? job.startHour,
+      hours?.endHour ?? job.endHour,
       job.minRank,
       job.maxRank,
       job.qualifications ?? [],
       job.requireBreak !== false,
       job.jobId ?? String(job._id),
+      job.preferLastPatrol === true,
     );
+  }
+
+  // Hours stored on an assignment, when both are set
+  private static storedHours(assignment: StoredAssignment): { startHour: string, endHour: string } | undefined {
+    if (!assignment.startHour || !assignment.endHour) return undefined;
+    return { startHour: assignment.startHour, endHour: assignment.endHour };
+  }
+
+  // Quarter-hour clock, the same shape missions store
+  private static isClock(value: string): boolean {
+    return /^([01]\d|2[0-3]):(00|15|30|45)$/.test(value);
   }
 
   // Credit other assignments
@@ -192,7 +233,7 @@ export class AssignmentManager {
       if (!job) continue;
       const day = AssignmentManager.assignmentDay(assignment);
       if (!day) continue;
-      const opening = AssignmentManager.openingFor(job, day, 0);
+      const opening = AssignmentManager.openingFor(job, day, 0, AssignmentManager.storedHours(assignment));
       member.credit(job.jobId ?? String(job._id), opening.range(), opening.requireBreak);
     }
   }
@@ -219,9 +260,7 @@ export class AssignmentManager {
 
   // Headcount stored on the mission
   private static seats(job: StoredJob): number {
-    const count = job.requiredMembers;
-    if (typeof count !== 'number' || !Number.isInteger(count) || count < 1) return 0;
-    return count;
+    return memberCounts(job)?.maxMembers ?? 0;
   }
 
   // Day stored on an assignment, or the day of its timestamp

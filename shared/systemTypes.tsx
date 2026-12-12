@@ -192,13 +192,15 @@ export type MissionRecord = {
     startDate: string
     endDate: string
     weekdays: Weekday[]
-    requiredMembers: number
+    minMembers: number
+    maxMembers: number
     startHour: string
     endHour: string
     minRank: string
     maxRank: string
     qualifications: string[]
     requireBreak: boolean
+    preferLastPatrol: boolean
 }
 
 // Military rank row from the catalog.

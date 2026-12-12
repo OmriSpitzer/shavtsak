@@ -14,6 +14,7 @@ import { getFairnessTable } from '../../services/scheduleService.tsx'
 import { useBarActions, type BarAction } from './ActionBar.tsx'
 import { Button } from './ButtonComponent.tsx'
 import { JobCard } from './cards/JobCard.tsx'
+import { Loader } from './Loader.tsx'
 import { PopupComponent } from './PopupComponent.tsx'
 import { TimeSwipe } from './TimeSwipe.tsx'
 import { createJob, deleteJob, listJobs, listQualifications, listRanks, updateJob } from '../../services/jobService.tsx'
@@ -24,6 +25,22 @@ function choiceClass(selected: boolean): string {
   return `rounded-2xl border px-3 py-2 text-sm font-medium transition ${selected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-white text-emerald-900'}`
 }
 
+
+function digitsFromIso(value: string): string {
+  const [year, month, day] = value.split('-')
+  if (!year || !month || !day) return ''
+  return `${day}${month}${year}`
+}
+
+function isoFromDigits(digits: string): string {
+  if (digits.length !== 8) return ''
+  const day = Number(digits.slice(0, 2))
+  const month = Number(digits.slice(2, 4))
+  const year = Number(digits.slice(4, 8))
+  const parsed = new Date(year, month - 1, day)
+  if (parsed.getFullYear() !== year || parsed.getMonth() !== month - 1 || parsed.getDate() !== day) return ''
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
 
 function DateField({
   value,
@@ -36,11 +53,17 @@ function DateField({
   max?: string
   onChange: (value: string) => void
 }) {
-  const [digits, setDigits] = useState(value ? value.replaceAll('-', '') : '')
+  const [digits, setDigits] = useState(() => digitsFromIso(value))
 
   useEffect(() => {
-    setDigits(value ? value.replaceAll('-', '') : '')
+    setDigits((current) => isoFromDigits(current) === value ? current : digitsFromIso(value))
   }, [value])
+
+  const write = (next: string) => {
+    setDigits(next)
+    const iso = isoFromDigits(next)
+    if (iso !== value) onChange(iso)
+  }
 
   const formatted = [
     digits.slice(0, 2),
@@ -51,28 +74,10 @@ function DateField({
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (/^\d$/.test(event.key)) {
       event.preventDefault()
-      const next = (digits + event.key).slice(0, 8)
-      setDigits(next)
-
-      if (next.length === 8) {
-        const day = Number(next.slice(0, 2))
-        const month = Number(next.slice(2, 4))
-        const year = Number(next.slice(4, 8))
-        const parsed = new Date(year, month - 1, day)
-
-        if (
-          parsed.getFullYear() === year &&
-          parsed.getMonth() === month - 1 &&
-          parsed.getDate() === day
-        ) {
-          onChange(`${next.slice(4, 8)}-${next.slice(2, 4)}-${next.slice(0, 2)}`)
-        }
-      }
+      write((digits + event.key).slice(0, 8))
     } else if (event.key === 'Backspace') {
       event.preventDefault()
-      const next = digits.slice(0, -1)
-      setDigits(next)
-      if (!next) onChange('')
+      write(digits.slice(0, -1))
     } else if (event.key.length === 1) {
       event.preventDefault()
     }
@@ -103,7 +108,7 @@ function DateField({
         max={max}
         onChange={(event) => {
           const next = event.target.value
-          setDigits(next ? next.replaceAll('-', '') : '')
+          setDigits(digitsFromIso(next))
           onChange(next)
         }}
         aria-label="בחירת תאריך מהלוח"
@@ -132,13 +137,15 @@ export function Jobs() {
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [weekdays, setWeekdays] = useState<Weekday[]>([...WEEKDAYS])
-  const [requiredMembers, setRequiredMembers] = useState('1')
+  const [minMembers, setMinMembers] = useState('1')
+  const [maxMembers, setMaxMembers] = useState('1')
   const [startHour, setStartHour] = useState('08:00')
   const [endHour, setEndHour] = useState('16:00')
   const [minRank, setMinRank] = useState('')
   const [maxRank, setMaxRank] = useState('')
   const [qualifications, setQualifications] = useState<string[]>([])
   const [requireBreak, setRequireBreak] = useState(true)
+  const [preferLastPatrol, setPreferLastPatrol] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -170,13 +177,15 @@ export function Jobs() {
     setStartDate('')
     setEndDate('')
     setWeekdays([...WEEKDAYS])
-    setRequiredMembers('1')
+    setMinMembers('1')
+    setMaxMembers('1')
     setStartHour('08:00')
     setEndHour('16:00')
     setMinRank(ranks[0]?.name || '')
     setMaxRank(ranks[ranks.length - 1]?.name || ranks[0]?.name || '')
     setQualifications([])
     setRequireBreak(true)
+    setPreferLastPatrol(false)
     setFormError(null)
   }
 
@@ -198,13 +207,15 @@ export function Jobs() {
     setStartDate(job.startDate)
     setEndDate(job.endDate)
     setWeekdays(WEEKDAYS.filter((day) => job.weekdays.includes(day)))
-    setRequiredMembers(String(job.requiredMembers))
+    setMinMembers(String(job.minMembers))
+    setMaxMembers(String(job.maxMembers))
     setStartHour(job.startHour)
     setEndHour(job.endHour)
     setMinRank(job.minRank)
     setMaxRank(job.maxRank)
     setQualifications([...job.qualifications])
     setRequireBreak(job.requireBreak)
+    setPreferLastPatrol(job.preferLastPatrol === true)
     setFormError(null)
     setNotice(null)
     setDeleteStep(0)
@@ -264,8 +275,9 @@ export function Jobs() {
       setFormError('יש לבחור יום')
       return
     }
-    const places = Number(requiredMembers)
-    if (!Number.isInteger(places) || places < 1) {
+    const minimum = Number(minMembers)
+    const maximum = Number(maxMembers)
+    if (!Number.isInteger(minimum) || minimum < 1 || !Number.isInteger(maximum) || maximum < minimum) {
       setFormError('מספר הנדרשים אינו תקין')
       return
     }
@@ -279,13 +291,15 @@ export function Jobs() {
       startDate,
       endDate,
       weekdays: WEEKDAYS.filter((day) => weekdays.includes(day)),
-      requiredMembers: places,
+      minMembers: minimum,
+      maxMembers: maximum,
       startHour,
       endHour,
       minRank,
       maxRank,
       qualifications: catalog.map((item) => item.name).filter((item) => qualifications.includes(item)),
       requireBreak,
+      preferLastPatrol,
     }
     setPending(true)
     setFormError(null)
@@ -402,7 +416,9 @@ export function Jobs() {
   useBarActions(jobs ? actions : [], barNotice, `${pending}-${editing === 'new'}-${editing !== null}-${deleteStep}-${selecting}-${selected.size}-${notice?.text ?? ''}`)
 
   if (!jobs) {
-    return <p className="m-0 text-sm text-emerald-800">{message ?? 'טוען משימות...'}</p>
+    return message
+      ? <p className="m-0 text-sm text-emerald-800">{message}</p>
+      : <div className="flex min-h-0 flex-1 items-center justify-center"><Loader /></div>
   }
 
   return (
@@ -412,7 +428,7 @@ export function Jobs() {
       {jobs.length === 0 ? (
         <p className="m-0 text-sm text-emerald-800">אין משימות</p>
       ) : (
-        <ul className="grid grid-cols-2 items-start gap-3">
+        <ul className="grid grid-cols-4 items-start gap-3">
           {jobs.map((job) => (
             <JobCard
               key={job.id}
@@ -471,10 +487,16 @@ export function Jobs() {
               })}
             </div>
           </fieldset>
-          <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
-            נדרשים
-            <input className={fieldClass} inputMode="numeric" value={requiredMembers} onChange={(event) => setRequiredMembers(event.target.value)} disabled={pending} />
-          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
+              מינימום
+              <input className={fieldClass} inputMode="numeric" value={minMembers} onChange={(event) => setMinMembers(event.target.value)} disabled={pending} />
+            </label>
+            <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
+              מקסימום
+              <input className={fieldClass} inputMode="numeric" value={maxMembers} onChange={(event) => setMaxMembers(event.target.value)} disabled={pending} />
+            </label>
+          </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="flex min-w-0 flex-col gap-2 text-sm font-medium text-emerald-900">
               התחלה
@@ -530,6 +552,16 @@ export function Jobs() {
               onChange={(event) => setRequireBreak(event.target.checked)}
             />
             דורש הפסקה
+          </label>
+          <label className="flex items-center gap-3 text-sm font-medium text-emerald-900">
+            <input
+              type="checkbox"
+              className="size-5 accent-emerald-600"
+              checked={preferLastPatrol}
+              disabled={pending}
+              onChange={(event) => setPreferLastPatrol(event.target.checked)}
+            />
+            על בסיס סיור שירד
           </label>
           {formError && <p className="m-0 text-xs font-medium text-red-700">{formError}</p>}
           <Button type="submit" disabled={pending}>
