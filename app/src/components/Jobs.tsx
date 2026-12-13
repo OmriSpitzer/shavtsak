@@ -1,4 +1,4 @@
-import { faCalendar, faPen, faPlus, faSquareCheck, faTrash } from '@fortawesome/free-solid-svg-icons'
+import { faPen, faPlus, faSquareCheck, faTrash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
@@ -13,6 +13,7 @@ import {
 import { getFairnessTable } from '../../services/scheduleService.tsx'
 import { useBarActions, type BarAction } from './ActionBar.tsx'
 import { Button } from './ButtonComponent.tsx'
+import { DateComponent } from './DateComponent.tsx'
 import { JobCard } from './cards/JobCard.tsx'
 import { Loader } from './Loader.tsx'
 import { PopupComponent } from './PopupComponent.tsx'
@@ -25,98 +26,6 @@ function choiceClass(selected: boolean): string {
   return `rounded-2xl border px-3 py-2 text-sm font-medium transition ${selected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-white text-emerald-900'}`
 }
 
-
-function digitsFromIso(value: string): string {
-  const [year, month, day] = value.split('-')
-  if (!year || !month || !day) return ''
-  return `${day}${month}${year}`
-}
-
-function isoFromDigits(digits: string): string {
-  if (digits.length !== 8) return ''
-  const day = Number(digits.slice(0, 2))
-  const month = Number(digits.slice(2, 4))
-  const year = Number(digits.slice(4, 8))
-  const parsed = new Date(year, month - 1, day)
-  if (parsed.getFullYear() !== year || parsed.getMonth() !== month - 1 || parsed.getDate() !== day) return ''
-  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-}
-
-function DateField({
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  value: string
-  min?: string
-  max?: string
-  onChange: (value: string) => void
-}) {
-  const [digits, setDigits] = useState(() => digitsFromIso(value))
-
-  useEffect(() => {
-    setDigits((current) => isoFromDigits(current) === value ? current : digitsFromIso(value))
-  }, [value])
-
-  const write = (next: string) => {
-    setDigits(next)
-    const iso = isoFromDigits(next)
-    if (iso !== value) onChange(iso)
-  }
-
-  const formatted = [
-    digits.slice(0, 2),
-    digits.slice(2, 4),
-    digits.slice(4, 8),
-  ].filter(Boolean).join('/')
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (/^\d$/.test(event.key)) {
-      event.preventDefault()
-      write((digits + event.key).slice(0, 8))
-    } else if (event.key === 'Backspace') {
-      event.preventDefault()
-      write(digits.slice(0, -1))
-    } else if (event.key.length === 1) {
-      event.preventDefault()
-    }
-  }
-
-  return (
-    <div className="relative flex items-center">
-      <input
-        type="text"
-        inputMode="numeric"
-        placeholder="dd/mm/yyyy"
-        value={formatted}
-        onKeyDown={handleKeyDown}
-        onChange={() => {}}
-        className={`${fieldClass} w-full pr-12`}
-        aria-label="תאריך בפורמט יום/חודש/שנה"
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute right-4 text-sm text-emerald-700"
-      >
-        <FontAwesomeIcon icon={faCalendar} />
-      </span>
-      <input
-        type="date"
-        value={value}
-        min={min}
-        max={max}
-        onChange={(event) => {
-          const next = event.target.value
-          setDigits(digitsFromIso(next))
-          onChange(next)
-        }}
-        aria-label="בחירת תאריך מהלוח"
-        className="absolute right-0 h-full w-12 cursor-pointer opacity-0"
-      />
-    </div>
-  )
-}
 
 export function Jobs() {
   const [jobs, setJobs] = useState<MissionRecord[] | null>(null)
@@ -457,15 +366,15 @@ export function Jobs() {
               {roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
             </select>
           </label>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
               מתאריך
-              <DateField value={startDate} max={endDate || undefined} onChange={setStartDate} />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
+              <DateComponent value={startDate} disabled={pending} onChange={setStartDate} />
+            </div>
+            <div className="flex flex-col gap-2 text-sm font-medium text-emerald-900">
               עד
-              <DateField value={endDate} min={startDate || undefined} onChange={setEndDate} />
-            </label>
+              <DateComponent value={endDate} disabled={pending} onChange={setEndDate} />
+            </div>
           </div>
           <fieldset className="flex flex-col gap-2 border-0 p-0">
             <legend className="text-sm font-medium text-emerald-900">ימים</legend>
