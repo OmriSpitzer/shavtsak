@@ -1,5 +1,4 @@
 import { faPen, faPlus, faSquareCheck, faTrash } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   WEEKDAYS,
