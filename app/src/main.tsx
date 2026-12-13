@@ -1,13 +1,16 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import { router } from './App.tsx'
+import { router } from './router.tsx'
 import { RouterProvider } from 'react-router'
 
 import {
   ErrorProvider, LoadProvider, UiProvider,
 } from './contexts/index.js'
 
+/**
+ * Main entry point for the application
+ */
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorProvider>

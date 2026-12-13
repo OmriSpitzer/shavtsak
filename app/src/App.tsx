@@ -1,14 +1,8 @@
-import { Assignments } from './components/Assignments.tsx'
-import { ActionBar, ActionBarProvider, useActionBarState } from './components/ActionBar.tsx'
-import { Fairness } from './components/Fairness.tsx'
-import { Jobs } from './components/Jobs.tsx'
+import { ActionBar, useActionBarState } from './components/ActionBar.tsx'
 import Navbar from './components/Navbar.tsx'
 import { SectionMain } from './components/SectionMain.tsx'
 import { SectionTitle } from './components/SectionTitle.tsx'
-import { Users } from './components/Users.tsx'
-import { useLoad } from './contexts/loadContext.tsx'
-import { LoadingPage } from './pages/index.js'
-import { createBrowserRouter, Navigate, Outlet, useMatches } from 'react-router'
+import { Outlet, useMatches } from 'react-router'
 
 type SectionHandle = {
   name?: string
@@ -21,12 +15,6 @@ function useSectionName(): string {
     if (name) return name
   }
   return 'ניהול צדק'
-}
-
-const Gate = () => {
-  const { status } = useLoad()
-  if (status === 'loading' || status === 'failed') return <LoadingPage />
-  return <Outlet />
 }
 
 function App() {
@@ -48,28 +36,5 @@ function App() {
     </div>
   )
 }
-
-export const router = createBrowserRouter([
-  {
-    element: <Gate />,
-    children: [
-      { path: '/login', element: <Navigate to="/" replace /> },
-      { path: '/schedule', element: <Navigate to="/" replace /> },
-      {
-        element: (
-          <ActionBarProvider>
-            <App />
-          </ActionBarProvider>
-        ),
-        children: [
-          { index: true, element: <Fairness />, handle: { name: 'ניהול צדק' } },
-          { path: 'assignments', element: <Assignments />, handle: { name: 'ניהול שיבוצים' } },
-          { path: 'jobs', element: <Jobs />, handle: { name: 'ניהול משימות' } },
-          { path: 'users', element: <Users />, handle: { name: 'ניהול משתמשים' } },
-        ],
-      },
-    ],
-  },
-])
 
 export default App
