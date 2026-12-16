@@ -1,0 +1,27 @@
+/* ---------------------------------------------------------------
+-------------------------- Button colors -------------------------
+----------------------------------------------------------------- */
+
+.button-active {
+  color: #065f46;
+}
+
+.button-inactive {
+  color: #d1d5db;
+}
+
+.button-inactive:hover {
+  color: #065f46;
+}
+
+.button-icon-active {
+  background-color: #059669;
+  color: #ffffff;
+  box-shadow: 0 4px 6px -1px rgb(5 150 105 / 0.25), 0 2px 4px -2px rgb(5 150 105 / 0.25);
+}
+
+.button-icon-inactive {
+  background-color: transparent;
+  color: inherit;
+  box-shadow: none;
+}

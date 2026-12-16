@@ -1,4 +1,4 @@
-import { SectionMain } from '../components/SectionMain.tsx'
+import { SectionMain } from '../components/section'
 import { useError } from '../contexts/errorContext.tsx'
 
 export function ErrorPage() {

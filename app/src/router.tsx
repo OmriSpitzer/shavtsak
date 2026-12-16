@@ -4,15 +4,16 @@ import { Fairness } from './components/Fairness.tsx'
 import { Gate } from './components/Gate.tsx'
 import { Jobs } from './components/Jobs.tsx'
 import { Users } from './components/Users.tsx'
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter } from 'react-router'
 import App from './App.tsx'
 
+/**
+ * Main router of the application
+ */
 export const router = createBrowserRouter([
   {
     element: <Gate />,
     children: [
-      { path: '/login', element: <Navigate to="/" replace /> },
-      { path: '/schedule', element: <Navigate to="/" replace /> },
       {
         element: (
           <ActionBarProvider>

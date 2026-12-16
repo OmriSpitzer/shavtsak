@@ -1,6 +1,6 @@
 import { Button } from '../components/ButtonComponent.tsx'
 import { Loader } from '../components/Loader.tsx'
-import { SectionMain } from '../components/SectionMain.tsx'
+import { SectionMain } from '../components/section'
 import { useLoad } from '../contexts/loadContext.tsx'
 
 // Loading Page's Component

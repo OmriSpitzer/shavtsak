@@ -1,6 +1,7 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { SectionBackground } from './section'
 
 export type ActionTone = 'primary' | 'muted' | 'danger'
 
@@ -93,7 +94,7 @@ export function ActionBar({ actions, notice }: { actions: BarAction[], notice?: 
   if (actions.length === 0) return null
 
   return (
-    <div className="shrink-0 rounded-[1.75rem] bg-white px-2 py-3 shadow-lg shadow-emerald-900/10">
+    <SectionBackground dense={true}>
       {notice}
       <div className="flex items-start">
         {actions.map((action) => {
@@ -114,6 +115,6 @@ export function ActionBar({ actions, notice }: { actions: BarAction[], notice?: 
           )
         })}
       </div>
-    </div>
+    </SectionBackground>
   )
 }
